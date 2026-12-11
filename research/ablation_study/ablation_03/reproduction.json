@@ -1,0 +1,2318 @@
+{
+  "protocol": {
+    "ablation_rank": 3,
+    "dataset": "NIH Pancreas-CT v2 (80 cases, TCIA/NCI IDC)",
+    "repo_commit": "eee4881fdc31920efd873773e0b744df8dacbfb6",
+    "arms": [
+      "multi_gate",
+      "same_width"
+    ],
+    "seed": 20261205,
+    "spacing_mm": [
+      2.0,
+      2.0,
+      2.0
+    ],
+    "patch_hwd": [
+      160,
+      160,
+      96
+    ],
+    "input_channels": 1,
+    "classes": [
+      "background",
+      "pancreas"
+    ],
+    "precision": "tf32",
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "epochs": 4000,
+    "batch_size": 2,
+    "loss": "released fused two-class soft Dice (smoothing 0.01)",
+    "preload": true,
+    "prefetch_workers": 2,
+    "optimizer": {
+      "lr": 0.0001,
+      "weight_decay": 1e-06,
+      "betas": [
+        0.9,
+        0.999
+      ]
+    },
+    "scheduler": {
+      "step_size": 1000,
+      "gamma": 0.5
+    },
+    "validation": {
+      "every_epochs": 40,
+      "criterion": "highest mean full-volume pancreas Dice",
+      "tie_break": "earliest epoch",
+      "tile_overlap": 0.5,
+      "merge": "average logits then argmax"
+    },
+    "evaluation": {
+      "test_after_all_checkpoints_frozen": true,
+      "primary_comparison": [
+        "multi_gate",
+        "same_width"
+      ],
+      "primary_metric": "dice",
+      "metrics": [
+        "dice",
+        "recall",
+        "precision",
+        "assd_mm",
+        "seconds",
+        "gpu_allocated_bytes",
+        "gpu_reserved_bytes"
+      ],
+      "empty_prediction": {
+        "dice": 0,
+        "recall": 0,
+        "precision": 0,
+        "assd_mm": null
+      },
+      "assd_definition": "pooled symmetric 6-connected surface voxel distances on the 2 mm grid",
+      "timing": "one full-volume warm-up per fit, timed normalized CT-to-mask inference on a common GPU",
+      "bootstrap_reps": 20000,
+      "bootstrap_seed": 20261205,
+      "bootstrap": "paired percentile 95% intervals, patients resampled within fixed outer folds",
+      "final_readout": "gated-minus-ungated Dice at 14 scans and change versus 56 scans"
+    },
+    "low_data": {
+      "training_patients": 14,
+      "updates_per_fit": 28000,
+      "patient_passes_per_fit": 4000,
+      "lr_half_every_updates": 7000,
+      "validate_every_updates": 280
+    },
+    "pilot": {
+      "fold": 0,
+      "repeats": 3,
+      "metrics_partition": "inner validation",
+      "repeat_choices": [
+        3,
+        5
+      ],
+      "target_subset_standard_error_dice_pp": 0.5,
+      "requires_user_approval_for_remaining_fits": true
+    }
+  },
+  "folds": {
+    "seed": 20261205,
+    "folds": [
+      {
+        "fold": 0,
+        "train": [
+          "PANCREAS_0002",
+          "PANCREAS_0003",
+          "PANCREAS_0004",
+          "PANCREAS_0006",
+          "PANCREAS_0007",
+          "PANCREAS_0008",
+          "PANCREAS_0009",
+          "PANCREAS_0012",
+          "PANCREAS_0013",
+          "PANCREAS_0014",
+          "PANCREAS_0015",
+          "PANCREAS_0018",
+          "PANCREAS_0020",
+          "PANCREAS_0021",
+          "PANCREAS_0022",
+          "PANCREAS_0023",
+          "PANCREAS_0024",
+          "PANCREAS_0026",
+          "PANCREAS_0027",
+          "PANCREAS_0028",
+          "PANCREAS_0029",
+          "PANCREAS_0030",
+          "PANCREAS_0031",
+          "PANCREAS_0033",
+          "PANCREAS_0034",
+          "PANCREAS_0035",
+          "PANCREAS_0037",
+          "PANCREAS_0040",
+          "PANCREAS_0041",
+          "PANCREAS_0044",
+          "PANCREAS_0046",
+          "PANCREAS_0050",
+          "PANCREAS_0051",
+          "PANCREAS_0052",
+          "PANCREAS_0054",
+          "PANCREAS_0055",
+          "PANCREAS_0056",
+          "PANCREAS_0057",
+          "PANCREAS_0058",
+          "PANCREAS_0059",
+          "PANCREAS_0061",
+          "PANCREAS_0063",
+          "PANCREAS_0064",
+          "PANCREAS_0065",
+          "PANCREAS_0067",
+          "PANCREAS_0068",
+          "PANCREAS_0069",
+          "PANCREAS_0071",
+          "PANCREAS_0072",
+          "PANCREAS_0073",
+          "PANCREAS_0074",
+          "PANCREAS_0075",
+          "PANCREAS_0076",
+          "PANCREAS_0077",
+          "PANCREAS_0079",
+          "PANCREAS_0080"
+        ],
+        "validation": [
+          "PANCREAS_0036",
+          "PANCREAS_0042",
+          "PANCREAS_0043",
+          "PANCREAS_0047",
+          "PANCREAS_0048",
+          "PANCREAS_0049",
+          "PANCREAS_0081",
+          "PANCREAS_0082"
+        ],
+        "test": [
+          "PANCREAS_0001",
+          "PANCREAS_0005",
+          "PANCREAS_0010",
+          "PANCREAS_0011",
+          "PANCREAS_0016",
+          "PANCREAS_0017",
+          "PANCREAS_0019",
+          "PANCREAS_0032",
+          "PANCREAS_0038",
+          "PANCREAS_0039",
+          "PANCREAS_0045",
+          "PANCREAS_0053",
+          "PANCREAS_0060",
+          "PANCREAS_0062",
+          "PANCREAS_0066",
+          "PANCREAS_0078"
+        ]
+      },
+      {
+        "fold": 1,
+        "train": [
+          "PANCREAS_0001",
+          "PANCREAS_0003",
+          "PANCREAS_0004",
+          "PANCREAS_0007",
+          "PANCREAS_0008",
+          "PANCREAS_0010",
+          "PANCREAS_0011",
+          "PANCREAS_0013",
+          "PANCREAS_0014",
+          "PANCREAS_0016",
+          "PANCREAS_0017",
+          "PANCREAS_0018",
+          "PANCREAS_0019",
+          "PANCREAS_0021",
+          "PANCREAS_0022",
+          "PANCREAS_0024",
+          "PANCREAS_0026",
+          "PANCREAS_0027",
+          "PANCREAS_0031",
+          "PANCREAS_0032",
+          "PANCREAS_0035",
+          "PANCREAS_0037",
+          "PANCREAS_0038",
+          "PANCREAS_0039",
+          "PANCREAS_0040",
+          "PANCREAS_0042",
+          "PANCREAS_0043",
+          "PANCREAS_0045",
+          "PANCREAS_0048",
+          "PANCREAS_0049",
+          "PANCREAS_0050",
+          "PANCREAS_0053",
+          "PANCREAS_0054",
+          "PANCREAS_0055",
+          "PANCREAS_0057",
+          "PANCREAS_0058",
+          "PANCREAS_0059",
+          "PANCREAS_0060",
+          "PANCREAS_0061",
+          "PANCREAS_0062",
+          "PANCREAS_0063",
+          "PANCREAS_0064",
+          "PANCREAS_0065",
+          "PANCREAS_0066",
+          "PANCREAS_0067",
+          "PANCREAS_0068",
+          "PANCREAS_0069",
+          "PANCREAS_0071",
+          "PANCREAS_0072",
+          "PANCREAS_0074",
+          "PANCREAS_0076",
+          "PANCREAS_0078",
+          "PANCREAS_0079",
+          "PANCREAS_0080",
+          "PANCREAS_0081",
+          "PANCREAS_0082"
+        ],
+        "validation": [
+          "PANCREAS_0005",
+          "PANCREAS_0009",
+          "PANCREAS_0015",
+          "PANCREAS_0030",
+          "PANCREAS_0033",
+          "PANCREAS_0056",
+          "PANCREAS_0073",
+          "PANCREAS_0075"
+        ],
+        "test": [
+          "PANCREAS_0002",
+          "PANCREAS_0006",
+          "PANCREAS_0012",
+          "PANCREAS_0020",
+          "PANCREAS_0023",
+          "PANCREAS_0028",
+          "PANCREAS_0029",
+          "PANCREAS_0034",
+          "PANCREAS_0036",
+          "PANCREAS_0041",
+          "PANCREAS_0044",
+          "PANCREAS_0046",
+          "PANCREAS_0047",
+          "PANCREAS_0051",
+          "PANCREAS_0052",
+          "PANCREAS_0077"
+        ]
+      },
+      {
+        "fold": 2,
+        "train": [
+          "PANCREAS_0001",
+          "PANCREAS_0002",
+          "PANCREAS_0004",
+          "PANCREAS_0005",
+          "PANCREAS_0006",
+          "PANCREAS_0008",
+          "PANCREAS_0009",
+          "PANCREAS_0010",
+          "PANCREAS_0012",
+          "PANCREAS_0014",
+          "PANCREAS_0016",
+          "PANCREAS_0017",
+          "PANCREAS_0018",
+          "PANCREAS_0019",
+          "PANCREAS_0020",
+          "PANCREAS_0022",
+          "PANCREAS_0023",
+          "PANCREAS_0024",
+          "PANCREAS_0027",
+          "PANCREAS_0028",
+          "PANCREAS_0032",
+          "PANCREAS_0033",
+          "PANCREAS_0034",
+          "PANCREAS_0035",
+          "PANCREAS_0036",
+          "PANCREAS_0039",
+          "PANCREAS_0040",
+          "PANCREAS_0041",
+          "PANCREAS_0043",
+          "PANCREAS_0044",
+          "PANCREAS_0045",
+          "PANCREAS_0046",
+          "PANCREAS_0047",
+          "PANCREAS_0049",
+          "PANCREAS_0050",
+          "PANCREAS_0052",
+          "PANCREAS_0053",
+          "PANCREAS_0054",
+          "PANCREAS_0055",
+          "PANCREAS_0061",
+          "PANCREAS_0062",
+          "PANCREAS_0063",
+          "PANCREAS_0065",
+          "PANCREAS_0066",
+          "PANCREAS_0068",
+          "PANCREAS_0069",
+          "PANCREAS_0072",
+          "PANCREAS_0073",
+          "PANCREAS_0074",
+          "PANCREAS_0076",
+          "PANCREAS_0077",
+          "PANCREAS_0078",
+          "PANCREAS_0079",
+          "PANCREAS_0080",
+          "PANCREAS_0081",
+          "PANCREAS_0082"
+        ],
+        "validation": [
+          "PANCREAS_0011",
+          "PANCREAS_0015",
+          "PANCREAS_0029",
+          "PANCREAS_0038",
+          "PANCREAS_0051",
+          "PANCREAS_0059",
+          "PANCREAS_0060",
+          "PANCREAS_0075"
+        ],
+        "test": [
+          "PANCREAS_0003",
+          "PANCREAS_0007",
+          "PANCREAS_0013",
+          "PANCREAS_0021",
+          "PANCREAS_0026",
+          "PANCREAS_0030",
+          "PANCREAS_0031",
+          "PANCREAS_0037",
+          "PANCREAS_0042",
+          "PANCREAS_0048",
+          "PANCREAS_0056",
+          "PANCREAS_0057",
+          "PANCREAS_0058",
+          "PANCREAS_0064",
+          "PANCREAS_0067",
+          "PANCREAS_0071"
+        ]
+      },
+      {
+        "fold": 3,
+        "train": [
+          "PANCREAS_0001",
+          "PANCREAS_0002",
+          "PANCREAS_0003",
+          "PANCREAS_0005",
+          "PANCREAS_0006",
+          "PANCREAS_0007",
+          "PANCREAS_0008",
+          "PANCREAS_0010",
+          "PANCREAS_0012",
+          "PANCREAS_0013",
+          "PANCREAS_0016",
+          "PANCREAS_0017",
+          "PANCREAS_0018",
+          "PANCREAS_0019",
+          "PANCREAS_0020",
+          "PANCREAS_0021",
+          "PANCREAS_0023",
+          "PANCREAS_0026",
+          "PANCREAS_0027",
+          "PANCREAS_0028",
+          "PANCREAS_0029",
+          "PANCREAS_0030",
+          "PANCREAS_0031",
+          "PANCREAS_0032",
+          "PANCREAS_0033",
+          "PANCREAS_0034",
+          "PANCREAS_0037",
+          "PANCREAS_0039",
+          "PANCREAS_0040",
+          "PANCREAS_0041",
+          "PANCREAS_0042",
+          "PANCREAS_0043",
+          "PANCREAS_0045",
+          "PANCREAS_0046",
+          "PANCREAS_0047",
+          "PANCREAS_0048",
+          "PANCREAS_0050",
+          "PANCREAS_0051",
+          "PANCREAS_0052",
+          "PANCREAS_0054",
+          "PANCREAS_0057",
+          "PANCREAS_0058",
+          "PANCREAS_0060",
+          "PANCREAS_0062",
+          "PANCREAS_0064",
+          "PANCREAS_0065",
+          "PANCREAS_0066",
+          "PANCREAS_0067",
+          "PANCREAS_0068",
+          "PANCREAS_0071",
+          "PANCREAS_0072",
+          "PANCREAS_0075",
+          "PANCREAS_0077",
+          "PANCREAS_0079",
+          "PANCREAS_0081",
+          "PANCREAS_0082"
+        ],
+        "validation": [
+          "PANCREAS_0011",
+          "PANCREAS_0036",
+          "PANCREAS_0038",
+          "PANCREAS_0044",
+          "PANCREAS_0053",
+          "PANCREAS_0056",
+          "PANCREAS_0069",
+          "PANCREAS_0078"
+        ],
+        "test": [
+          "PANCREAS_0004",
+          "PANCREAS_0009",
+          "PANCREAS_0014",
+          "PANCREAS_0015",
+          "PANCREAS_0022",
+          "PANCREAS_0024",
+          "PANCREAS_0035",
+          "PANCREAS_0049",
+          "PANCREAS_0055",
+          "PANCREAS_0059",
+          "PANCREAS_0061",
+          "PANCREAS_0063",
+          "PANCREAS_0073",
+          "PANCREAS_0074",
+          "PANCREAS_0076",
+          "PANCREAS_0080"
+        ]
+      },
+      {
+        "fold": 4,
+        "train": [
+          "PANCREAS_0001",
+          "PANCREAS_0002",
+          "PANCREAS_0003",
+          "PANCREAS_0004",
+          "PANCREAS_0005",
+          "PANCREAS_0006",
+          "PANCREAS_0009",
+          "PANCREAS_0010",
+          "PANCREAS_0011",
+          "PANCREAS_0012",
+          "PANCREAS_0013",
+          "PANCREAS_0014",
+          "PANCREAS_0015",
+          "PANCREAS_0016",
+          "PANCREAS_0017",
+          "PANCREAS_0020",
+          "PANCREAS_0021",
+          "PANCREAS_0022",
+          "PANCREAS_0023",
+          "PANCREAS_0024",
+          "PANCREAS_0026",
+          "PANCREAS_0028",
+          "PANCREAS_0029",
+          "PANCREAS_0030",
+          "PANCREAS_0031",
+          "PANCREAS_0032",
+          "PANCREAS_0034",
+          "PANCREAS_0036",
+          "PANCREAS_0037",
+          "PANCREAS_0038",
+          "PANCREAS_0039",
+          "PANCREAS_0041",
+          "PANCREAS_0042",
+          "PANCREAS_0044",
+          "PANCREAS_0045",
+          "PANCREAS_0046",
+          "PANCREAS_0047",
+          "PANCREAS_0048",
+          "PANCREAS_0049",
+          "PANCREAS_0051",
+          "PANCREAS_0052",
+          "PANCREAS_0053",
+          "PANCREAS_0055",
+          "PANCREAS_0056",
+          "PANCREAS_0059",
+          "PANCREAS_0061",
+          "PANCREAS_0062",
+          "PANCREAS_0063",
+          "PANCREAS_0064",
+          "PANCREAS_0066",
+          "PANCREAS_0067",
+          "PANCREAS_0071",
+          "PANCREAS_0076",
+          "PANCREAS_0077",
+          "PANCREAS_0078",
+          "PANCREAS_0080"
+        ],
+        "validation": [
+          "PANCREAS_0007",
+          "PANCREAS_0019",
+          "PANCREAS_0035",
+          "PANCREAS_0057",
+          "PANCREAS_0058",
+          "PANCREAS_0060",
+          "PANCREAS_0073",
+          "PANCREAS_0074"
+        ],
+        "test": [
+          "PANCREAS_0008",
+          "PANCREAS_0018",
+          "PANCREAS_0027",
+          "PANCREAS_0033",
+          "PANCREAS_0040",
+          "PANCREAS_0043",
+          "PANCREAS_0050",
+          "PANCREAS_0054",
+          "PANCREAS_0065",
+          "PANCREAS_0068",
+          "PANCREAS_0069",
+          "PANCREAS_0072",
+          "PANCREAS_0075",
+          "PANCREAS_0079",
+          "PANCREAS_0081",
+          "PANCREAS_0082"
+        ]
+      }
+    ]
+  },
+  "patient_draws": {
+    "seed_algorithm": "NumPy PCG64 with SeedSequence([20261205, 3, fold, repeat])",
+    "samples_per_draw": 14,
+    "draws": {
+      "0": {
+        "1": {
+          "patients": [
+            "PANCREAS_0004",
+            "PANCREAS_0009",
+            "PANCREAS_0012",
+            "PANCREAS_0027",
+            "PANCREAS_0028",
+            "PANCREAS_0031",
+            "PANCREAS_0034",
+            "PANCREAS_0044",
+            "PANCREAS_0050",
+            "PANCREAS_0054",
+            "PANCREAS_0058",
+            "PANCREAS_0064",
+            "PANCREAS_0069",
+            "PANCREAS_0077"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            0,
+            1
+          ]
+        },
+        "2": {
+          "patients": [
+            "PANCREAS_0002",
+            "PANCREAS_0013",
+            "PANCREAS_0031",
+            "PANCREAS_0035",
+            "PANCREAS_0041",
+            "PANCREAS_0044",
+            "PANCREAS_0046",
+            "PANCREAS_0054",
+            "PANCREAS_0055",
+            "PANCREAS_0056",
+            "PANCREAS_0058",
+            "PANCREAS_0076",
+            "PANCREAS_0077",
+            "PANCREAS_0079"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            0,
+            2
+          ]
+        },
+        "3": {
+          "patients": [
+            "PANCREAS_0003",
+            "PANCREAS_0006",
+            "PANCREAS_0012",
+            "PANCREAS_0015",
+            "PANCREAS_0021",
+            "PANCREAS_0024",
+            "PANCREAS_0033",
+            "PANCREAS_0035",
+            "PANCREAS_0041",
+            "PANCREAS_0044",
+            "PANCREAS_0050",
+            "PANCREAS_0051",
+            "PANCREAS_0059",
+            "PANCREAS_0063"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            0,
+            3
+          ]
+        },
+        "4": {
+          "patients": [
+            "PANCREAS_0004",
+            "PANCREAS_0007",
+            "PANCREAS_0013",
+            "PANCREAS_0015",
+            "PANCREAS_0020",
+            "PANCREAS_0022",
+            "PANCREAS_0023",
+            "PANCREAS_0030",
+            "PANCREAS_0033",
+            "PANCREAS_0037",
+            "PANCREAS_0040",
+            "PANCREAS_0065",
+            "PANCREAS_0073",
+            "PANCREAS_0074"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            0,
+            4
+          ]
+        },
+        "5": {
+          "patients": [
+            "PANCREAS_0003",
+            "PANCREAS_0006",
+            "PANCREAS_0022",
+            "PANCREAS_0029",
+            "PANCREAS_0037",
+            "PANCREAS_0041",
+            "PANCREAS_0046",
+            "PANCREAS_0054",
+            "PANCREAS_0055",
+            "PANCREAS_0058",
+            "PANCREAS_0064",
+            "PANCREAS_0067",
+            "PANCREAS_0074",
+            "PANCREAS_0075"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            0,
+            5
+          ]
+        }
+      },
+      "1": {
+        "1": {
+          "patients": [
+            "PANCREAS_0001",
+            "PANCREAS_0003",
+            "PANCREAS_0007",
+            "PANCREAS_0008",
+            "PANCREAS_0018",
+            "PANCREAS_0021",
+            "PANCREAS_0037",
+            "PANCREAS_0039",
+            "PANCREAS_0043",
+            "PANCREAS_0048",
+            "PANCREAS_0050",
+            "PANCREAS_0058",
+            "PANCREAS_0059",
+            "PANCREAS_0074"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            1,
+            1
+          ]
+        },
+        "2": {
+          "patients": [
+            "PANCREAS_0017",
+            "PANCREAS_0019",
+            "PANCREAS_0026",
+            "PANCREAS_0035",
+            "PANCREAS_0040",
+            "PANCREAS_0049",
+            "PANCREAS_0054",
+            "PANCREAS_0055",
+            "PANCREAS_0057",
+            "PANCREAS_0061",
+            "PANCREAS_0062",
+            "PANCREAS_0063",
+            "PANCREAS_0064",
+            "PANCREAS_0068"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            1,
+            2
+          ]
+        },
+        "3": {
+          "patients": [
+            "PANCREAS_0001",
+            "PANCREAS_0007",
+            "PANCREAS_0013",
+            "PANCREAS_0018",
+            "PANCREAS_0024",
+            "PANCREAS_0035",
+            "PANCREAS_0043",
+            "PANCREAS_0048",
+            "PANCREAS_0054",
+            "PANCREAS_0061",
+            "PANCREAS_0066",
+            "PANCREAS_0071",
+            "PANCREAS_0072",
+            "PANCREAS_0080"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            1,
+            3
+          ]
+        },
+        "4": {
+          "patients": [
+            "PANCREAS_0007",
+            "PANCREAS_0014",
+            "PANCREAS_0017",
+            "PANCREAS_0032",
+            "PANCREAS_0039",
+            "PANCREAS_0043",
+            "PANCREAS_0045",
+            "PANCREAS_0057",
+            "PANCREAS_0061",
+            "PANCREAS_0065",
+            "PANCREAS_0068",
+            "PANCREAS_0069",
+            "PANCREAS_0074",
+            "PANCREAS_0082"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            1,
+            4
+          ]
+        },
+        "5": {
+          "patients": [
+            "PANCREAS_0004",
+            "PANCREAS_0007",
+            "PANCREAS_0019",
+            "PANCREAS_0031",
+            "PANCREAS_0037",
+            "PANCREAS_0043",
+            "PANCREAS_0048",
+            "PANCREAS_0064",
+            "PANCREAS_0071",
+            "PANCREAS_0076",
+            "PANCREAS_0079",
+            "PANCREAS_0080",
+            "PANCREAS_0081",
+            "PANCREAS_0082"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            1,
+            5
+          ]
+        }
+      },
+      "2": {
+        "1": {
+          "patients": [
+            "PANCREAS_0001",
+            "PANCREAS_0006",
+            "PANCREAS_0027",
+            "PANCREAS_0032",
+            "PANCREAS_0036",
+            "PANCREAS_0043",
+            "PANCREAS_0047",
+            "PANCREAS_0052",
+            "PANCREAS_0053",
+            "PANCREAS_0055",
+            "PANCREAS_0061",
+            "PANCREAS_0063",
+            "PANCREAS_0074",
+            "PANCREAS_0077"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            2,
+            1
+          ]
+        },
+        "2": {
+          "patients": [
+            "PANCREAS_0009",
+            "PANCREAS_0012",
+            "PANCREAS_0017",
+            "PANCREAS_0027",
+            "PANCREAS_0035",
+            "PANCREAS_0036",
+            "PANCREAS_0040",
+            "PANCREAS_0041",
+            "PANCREAS_0054",
+            "PANCREAS_0068",
+            "PANCREAS_0074",
+            "PANCREAS_0078",
+            "PANCREAS_0080",
+            "PANCREAS_0082"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            2,
+            2
+          ]
+        },
+        "3": {
+          "patients": [
+            "PANCREAS_0020",
+            "PANCREAS_0036",
+            "PANCREAS_0040",
+            "PANCREAS_0043",
+            "PANCREAS_0045",
+            "PANCREAS_0046",
+            "PANCREAS_0052",
+            "PANCREAS_0053",
+            "PANCREAS_0054",
+            "PANCREAS_0063",
+            "PANCREAS_0074",
+            "PANCREAS_0076",
+            "PANCREAS_0079",
+            "PANCREAS_0080"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            2,
+            3
+          ]
+        },
+        "4": {
+          "patients": [
+            "PANCREAS_0010",
+            "PANCREAS_0012",
+            "PANCREAS_0028",
+            "PANCREAS_0035",
+            "PANCREAS_0039",
+            "PANCREAS_0040",
+            "PANCREAS_0047",
+            "PANCREAS_0069",
+            "PANCREAS_0072",
+            "PANCREAS_0073",
+            "PANCREAS_0074",
+            "PANCREAS_0076",
+            "PANCREAS_0077",
+            "PANCREAS_0082"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            2,
+            4
+          ]
+        },
+        "5": {
+          "patients": [
+            "PANCREAS_0010",
+            "PANCREAS_0016",
+            "PANCREAS_0027",
+            "PANCREAS_0028",
+            "PANCREAS_0033",
+            "PANCREAS_0035",
+            "PANCREAS_0050",
+            "PANCREAS_0054",
+            "PANCREAS_0055",
+            "PANCREAS_0061",
+            "PANCREAS_0065",
+            "PANCREAS_0068",
+            "PANCREAS_0073",
+            "PANCREAS_0074"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            2,
+            5
+          ]
+        }
+      },
+      "3": {
+        "1": {
+          "patients": [
+            "PANCREAS_0002",
+            "PANCREAS_0005",
+            "PANCREAS_0007",
+            "PANCREAS_0013",
+            "PANCREAS_0016",
+            "PANCREAS_0020",
+            "PANCREAS_0023",
+            "PANCREAS_0026",
+            "PANCREAS_0027",
+            "PANCREAS_0039",
+            "PANCREAS_0047",
+            "PANCREAS_0058",
+            "PANCREAS_0060",
+            "PANCREAS_0067"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            3,
+            1
+          ]
+        },
+        "2": {
+          "patients": [
+            "PANCREAS_0008",
+            "PANCREAS_0010",
+            "PANCREAS_0013",
+            "PANCREAS_0017",
+            "PANCREAS_0019",
+            "PANCREAS_0020",
+            "PANCREAS_0029",
+            "PANCREAS_0031",
+            "PANCREAS_0034",
+            "PANCREAS_0051",
+            "PANCREAS_0057",
+            "PANCREAS_0068",
+            "PANCREAS_0072",
+            "PANCREAS_0079"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            3,
+            2
+          ]
+        },
+        "3": {
+          "patients": [
+            "PANCREAS_0005",
+            "PANCREAS_0010",
+            "PANCREAS_0018",
+            "PANCREAS_0027",
+            "PANCREAS_0031",
+            "PANCREAS_0041",
+            "PANCREAS_0043",
+            "PANCREAS_0045",
+            "PANCREAS_0048",
+            "PANCREAS_0051",
+            "PANCREAS_0054",
+            "PANCREAS_0062",
+            "PANCREAS_0072",
+            "PANCREAS_0082"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            3,
+            3
+          ]
+        },
+        "4": {
+          "patients": [
+            "PANCREAS_0001",
+            "PANCREAS_0013",
+            "PANCREAS_0019",
+            "PANCREAS_0020",
+            "PANCREAS_0032",
+            "PANCREAS_0033",
+            "PANCREAS_0037",
+            "PANCREAS_0039",
+            "PANCREAS_0042",
+            "PANCREAS_0050",
+            "PANCREAS_0060",
+            "PANCREAS_0071",
+            "PANCREAS_0079",
+            "PANCREAS_0082"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            3,
+            4
+          ]
+        },
+        "5": {
+          "patients": [
+            "PANCREAS_0001",
+            "PANCREAS_0013",
+            "PANCREAS_0019",
+            "PANCREAS_0026",
+            "PANCREAS_0030",
+            "PANCREAS_0031",
+            "PANCREAS_0037",
+            "PANCREAS_0040",
+            "PANCREAS_0043",
+            "PANCREAS_0047",
+            "PANCREAS_0060",
+            "PANCREAS_0066",
+            "PANCREAS_0067",
+            "PANCREAS_0071"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            3,
+            5
+          ]
+        }
+      },
+      "4": {
+        "1": {
+          "patients": [
+            "PANCREAS_0013",
+            "PANCREAS_0028",
+            "PANCREAS_0032",
+            "PANCREAS_0036",
+            "PANCREAS_0038",
+            "PANCREAS_0039",
+            "PANCREAS_0049",
+            "PANCREAS_0053",
+            "PANCREAS_0055",
+            "PANCREAS_0061",
+            "PANCREAS_0067",
+            "PANCREAS_0071",
+            "PANCREAS_0076",
+            "PANCREAS_0078"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            4,
+            1
+          ]
+        },
+        "2": {
+          "patients": [
+            "PANCREAS_0002",
+            "PANCREAS_0003",
+            "PANCREAS_0006",
+            "PANCREAS_0016",
+            "PANCREAS_0024",
+            "PANCREAS_0029",
+            "PANCREAS_0031",
+            "PANCREAS_0034",
+            "PANCREAS_0037",
+            "PANCREAS_0039",
+            "PANCREAS_0042",
+            "PANCREAS_0044",
+            "PANCREAS_0049",
+            "PANCREAS_0062"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            4,
+            2
+          ]
+        },
+        "3": {
+          "patients": [
+            "PANCREAS_0009",
+            "PANCREAS_0024",
+            "PANCREAS_0026",
+            "PANCREAS_0032",
+            "PANCREAS_0036",
+            "PANCREAS_0045",
+            "PANCREAS_0046",
+            "PANCREAS_0047",
+            "PANCREAS_0055",
+            "PANCREAS_0059",
+            "PANCREAS_0061",
+            "PANCREAS_0062",
+            "PANCREAS_0066",
+            "PANCREAS_0080"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            4,
+            3
+          ]
+        },
+        "4": {
+          "patients": [
+            "PANCREAS_0003",
+            "PANCREAS_0005",
+            "PANCREAS_0012",
+            "PANCREAS_0014",
+            "PANCREAS_0020",
+            "PANCREAS_0026",
+            "PANCREAS_0052",
+            "PANCREAS_0053",
+            "PANCREAS_0061",
+            "PANCREAS_0062",
+            "PANCREAS_0063",
+            "PANCREAS_0071",
+            "PANCREAS_0076",
+            "PANCREAS_0077"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            4,
+            4
+          ]
+        },
+        "5": {
+          "patients": [
+            "PANCREAS_0002",
+            "PANCREAS_0006",
+            "PANCREAS_0010",
+            "PANCREAS_0020",
+            "PANCREAS_0023",
+            "PANCREAS_0032",
+            "PANCREAS_0041",
+            "PANCREAS_0044",
+            "PANCREAS_0051",
+            "PANCREAS_0062",
+            "PANCREAS_0067",
+            "PANCREAS_0071",
+            "PANCREAS_0076",
+            "PANCREAS_0077"
+          ],
+          "seed_entropy": [
+            20261205,
+            3,
+            4,
+            5
+          ]
+        }
+      }
+    }
+  },
+  "pilot": {
+    "pairs": [
+      {
+        "repeat": 1,
+        "gated": {
+          "case_dice": {
+            "PANCREAS_0036": 0.5372872690088379,
+            "PANCREAS_0042": 0.5229332899093524,
+            "PANCREAS_0043": 0.7371728827529364,
+            "PANCREAS_0047": 0.8386405687019184,
+            "PANCREAS_0048": 0.8180029003521856,
+            "PANCREAS_0049": 0.7123418476963476,
+            "PANCREAS_0081": 0.5630527675643446,
+            "PANCREAS_0082": 0.813530135301353
+          },
+          "mean_dice": 0.6928702076609095,
+          "best_update": 13160,
+          "best": {
+            "epoch": 1880,
+            "dice": 0.6928702076609095,
+            "weights": "best_epoch_1880.pt",
+            "sha256": "080e4f8d168002c920c54b9bc83af4615ebd45c463541ff3ae4c3f5f8140bfb6"
+          },
+          "fit": "fold_0_repeat_01_multi_gate"
+        },
+        "ungated": {
+          "case_dice": {
+            "PANCREAS_0036": 0.635014429022949,
+            "PANCREAS_0042": 0.5114234330247119,
+            "PANCREAS_0043": 0.7835995740149094,
+            "PANCREAS_0047": 0.7975951903807615,
+            "PANCREAS_0048": 0.7992472463607683,
+            "PANCREAS_0049": 0.7256364103882746,
+            "PANCREAS_0081": 0.6166000557672646,
+            "PANCREAS_0082": 0.8239252336448598
+          },
+          "mean_dice": 0.7116301965755624,
+          "best_update": 15680,
+          "best": {
+            "epoch": 2240,
+            "dice": 0.7116301965755624,
+            "weights": "best_epoch_2240.pt",
+            "sha256": "8c1761930f3740fba1eb9240c5f36c2157019b03f1e391f3e1e68fe4c628a369"
+          },
+          "fit": "fold_0_repeat_01_same_width"
+        },
+        "paired_case_dice_gaps": {
+          "PANCREAS_0036": -0.09772716001411108,
+          "PANCREAS_0042": 0.011509856884640457,
+          "PANCREAS_0043": -0.046426691261973074,
+          "PANCREAS_0047": 0.041045378321156845,
+          "PANCREAS_0048": 0.01875565399141732,
+          "PANCREAS_0049": -0.013294562691927081,
+          "PANCREAS_0081": -0.053547288202919985,
+          "PANCREAS_0082": -0.010395098343506826
+        },
+        "paired_dice_gap_pp": -1.8759988914652928
+      },
+      {
+        "repeat": 2,
+        "gated": {
+          "case_dice": {
+            "PANCREAS_0036": 0.3256689305294166,
+            "PANCREAS_0042": 0.6068839476088943,
+            "PANCREAS_0043": 0.8090253777031697,
+            "PANCREAS_0047": 0.8107518349533822,
+            "PANCREAS_0048": 0.7960359778100932,
+            "PANCREAS_0049": 0.7617268041237113,
+            "PANCREAS_0081": 0.6138647589848407,
+            "PANCREAS_0082": 0.7781544720458609
+          },
+          "mean_dice": 0.6877640129699211,
+          "best_update": 14840,
+          "best": {
+            "epoch": 2120,
+            "dice": 0.6877640129699211,
+            "weights": "best_epoch_2120.pt",
+            "sha256": "9bb73ff1e852ccf51b7e95014b12513df2ee6f782d0df8b4ddac555d98ae5ea7"
+          },
+          "fit": "fold_0_repeat_02_multi_gate"
+        },
+        "ungated": {
+          "case_dice": {
+            "PANCREAS_0036": 0.5271251601879539,
+            "PANCREAS_0042": 0.5735013363879343,
+            "PANCREAS_0043": 0.7144814502529511,
+            "PANCREAS_0047": 0.8015188834154351,
+            "PANCREAS_0048": 0.7901693063899509,
+            "PANCREAS_0049": 0.7419745995277299,
+            "PANCREAS_0081": 0.5549613784907903,
+            "PANCREAS_0082": 0.7869797609753167
+          },
+          "mean_dice": 0.6863389844535077,
+          "best_update": 16800,
+          "best": {
+            "epoch": 2400,
+            "dice": 0.6863389844535077,
+            "weights": "best_epoch_2400.pt",
+            "sha256": "e56dd2b14a9b6a344b1a7e843ba7d19fe23c9f322c92a888d2e7d0e3b39f7aa4"
+          },
+          "fit": "fold_0_repeat_02_same_width"
+        },
+        "paired_case_dice_gaps": {
+          "PANCREAS_0036": -0.20145622965853727,
+          "PANCREAS_0042": 0.03338261122095998,
+          "PANCREAS_0043": 0.09454392745021867,
+          "PANCREAS_0047": 0.00923295153794712,
+          "PANCREAS_0048": 0.0058666714201423,
+          "PANCREAS_0049": 0.01975220459598137,
+          "PANCREAS_0081": 0.05890338049405042,
+          "PANCREAS_0082": -0.008825288929455888
+        },
+        "paired_dice_gap_pp": 0.14250285164133375
+      },
+      {
+        "repeat": 3,
+        "gated": {
+          "case_dice": {
+            "PANCREAS_0036": 0.3186543825543065,
+            "PANCREAS_0042": 0.39693504382655137,
+            "PANCREAS_0043": 0.6771904930826534,
+            "PANCREAS_0047": 0.8210151380231523,
+            "PANCREAS_0048": 0.8067393458870169,
+            "PANCREAS_0049": 0.7629497026043772,
+            "PANCREAS_0081": 0.6408629441624365,
+            "PANCREAS_0082": 0.7322092734936771
+          },
+          "mean_dice": 0.6445695404542714,
+          "best_update": 13160,
+          "best": {
+            "epoch": 1880,
+            "dice": 0.6445695404542714,
+            "weights": "best_epoch_1880.pt",
+            "sha256": "399103e6ec82691335d5d1bbe24c35cfbfd5a44dbff2d9f99d19fe2500281b57"
+          },
+          "fit": "fold_0_repeat_03_multi_gate"
+        },
+        "ungated": {
+          "case_dice": {
+            "PANCREAS_0036": 0.43856545513026696,
+            "PANCREAS_0042": 0.4959179798746915,
+            "PANCREAS_0043": 0.7090600226500566,
+            "PANCREAS_0047": 0.8127778352114132,
+            "PANCREAS_0048": 0.7767387492694331,
+            "PANCREAS_0049": 0.7072294293196906,
+            "PANCREAS_0081": 0.6037154682837617,
+            "PANCREAS_0082": 0.7982606565409113
+          },
+          "mean_dice": 0.6677831995350281,
+          "best_update": 9240,
+          "best": {
+            "epoch": 1320,
+            "dice": 0.6677831995350281,
+            "weights": "best_epoch_1320.pt",
+            "sha256": "0bf459168aae45d715539abf588cc8aa8a91bd9650be02bf5806a2237dbc15aa"
+          },
+          "fit": "fold_0_repeat_03_same_width"
+        },
+        "paired_case_dice_gaps": {
+          "PANCREAS_0036": -0.11991107257596045,
+          "PANCREAS_0042": -0.09898293604814012,
+          "PANCREAS_0043": -0.03186952956740319,
+          "PANCREAS_0047": 0.008237302811739067,
+          "PANCREAS_0048": 0.030000596617583808,
+          "PANCREAS_0049": 0.05572027328468665,
+          "PANCREAS_0081": 0.03714747587867484,
+          "PANCREAS_0082": -0.06605138304723412
+        },
+        "paired_dice_gap_pp": -2.321365908075669
+      }
+    ],
+    "gap_sd_pp": 1.31297057161222,
+    "planning_se_pp": {
+      "3": 0.758043912958372,
+      "5": 0.5871782901163358
+    },
+    "target_se_pp": 0.5,
+    "recommended_repeats": 5,
+    "approved_repeats": null
+  },
+  "approval": {
+    "approved_repeats": 5,
+    "approved_total_fits": 50,
+    "reused_pilot_fits": 6,
+    "additional_fits": 44,
+    "approval_text": "okay, continue with 5 repeats per fold.",
+    "recorded_utc": "2026-12-06T12:53:55+00:00",
+    "pilot_sha256": "f5a9bb9d1805883adc38c0a256ea39330d5331820e538a34f10b2fe23c875e7a",
+    "full_data_metrics_sha256": "5e36c491dd035f0da23aa866deace0448c94a4da0673642edef7b2df17de1da5",
+    "continuation_sha256": {
+      "continue_ablation3.py": "8f875c47bdec8741effc753a1e94232dcb7d64e3e56b6581ce4753a904a0a617",
+      "report_ablation3.py": "9f48dd733e60c7f505d06184c5d3041d89e4561380ff4e24364c4f8b736b3d6c",
+      "report.py": "3e60cb7a887ffa270f9a94b94f5767dd7111ef158027c50fe6b06ebcd935a99d"
+    },
+    "continuation_corrections": [
+      {
+        "recorded_utc": "2026-12-06T12:55:06+00:00",
+        "file": "continue_ablation3.py",
+        "original_sha256": "7250d76a749f4b92e60b77891b29537cf142ac24cfd30202814c74bf1c4586b4",
+        "revised_sha256": "8f875c47bdec8741effc753a1e94232dcb7d64e3e56b6581ce4753a904a0a617",
+        "purpose": "Use the pilot report keys gated and ungated when collecting the six fit IDs.",
+        "protocol_changed": false
+      }
+    ]
+  },
+  "environment": {
+    "torch": "2.5.1+cu121",
+    "cuda_runtime": "12.1",
+    "cudnn": 90100,
+    "numpy": "2.2.6",
+    "pydicom": "3.0.2",
+    "scipy": "1.15.3",
+    "created_utc": "2026-12-06T08:18:26+00:00",
+    "python": "3.10.21 (main, Aug 27 2026, 14:42:07) [GCC 14.3.0]",
+    "python_executable": "/home/tanht/miniconda3/envs/xfeat_cuda/bin/python",
+    "os": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "checkout": "eee4881fdc31920efd873773e0b744df8dacbfb6",
+    "scratch_released_code": "/home/tanht/.cache/attention-unet-runs/Attention-Gated-Netwroks/ablation_03/run_001/released-code",
+    "cache": "/tmp/attention-unet-ablation3.LQkMgX/cache",
+    "full_cache": "/tmp/attention-unet-ablation1-formal.5sAi1G/cache",
+    "deps": "/tmp/attention-unet-ablation1-preflight/deps",
+    "worker_environment": {
+      "OMP_NUM_THREADS": "2",
+      "MKL_NUM_THREADS": "2",
+      "OPENBLAS_NUM_THREADS": "1",
+      "PYTHONHASHSEED": "0",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "gpus_at_launch": [
+      {
+        "index": 0,
+        "uuid": "GPU-4b4d15cf-eecd-57a8-203b-22857805c29a",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 52,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      },
+      {
+        "index": 1,
+        "uuid": "GPU-cbbd6f05-2854-9e58-24a1-748bfb25241e",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 49,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      },
+      {
+        "index": 2,
+        "uuid": "GPU-6e8b01a8-a8d8-2853-8174-805f15904414",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 15,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      },
+      {
+        "index": 3,
+        "uuid": "GPU-0d8b9519-1b68-938a-894f-1f695bc16e5f",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 15,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      },
+      {
+        "index": 4,
+        "uuid": "GPU-b4ee2b8c-3c8f-4d61-0a52-d6559bc2fc35",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 15,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      },
+      {
+        "index": 5,
+        "uuid": "GPU-37954ac2-1dd7-1c26-14ad-c9d9a2132f68",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 15,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      },
+      {
+        "index": 6,
+        "uuid": "GPU-27ac9680-52ed-8b09-1cf3-be09a3d9dabd",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 15,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      },
+      {
+        "index": 7,
+        "uuid": "GPU-273c50b6-9990-e77b-9e60-b08526167194",
+        "name": "NVIDIA RTX A5000",
+        "memory_used_mib": 15,
+        "utilization_pct": 0,
+        "total_mib": 24564,
+        "driver": "560.35.05"
+      }
+    ],
+    "reference_run": "/home/tanht/.cache/attention-unet-runs/Attention-Gated-Netwroks/ablation_01/run_001",
+    "launch": [
+      "/home/tanht/miniconda3/envs/xfeat_cuda/bin/python",
+      "/home/tanht/.cache/attention-unet-runs/Attention-Gated-Netwroks/ablation_03/run_001/code/pilot_ablation3.py",
+      "--repo",
+      "/home/tanht/Attention-Gated-Netwroks",
+      "--run",
+      "/home/tanht/.cache/attention-unet-runs/Attention-Gated-Netwroks/ablation_03/run_001",
+      "--reference",
+      "/home/tanht/.cache/attention-unet-runs/Attention-Gated-Netwroks/ablation_01/run_001",
+      "--full-cache",
+      "/tmp/attention-unet-ablation1-formal.5sAi1G/cache",
+      "--cache",
+      "/tmp/attention-unet-ablation3.LQkMgX/cache",
+      "--deps",
+      "/tmp/attention-unet-ablation1-preflight/deps",
+      "--checkout",
+      "/tmp/attention-unet-ablation1-formal.5sAi1G/released-code",
+      "--publication",
+      "/home/tanht/Attention-Gated-Netwroks/research/ablation_study/ablation_03"
+    ],
+    "manifest_sha256": {
+      "folds.json": "e140c882951385da9e5d406a831ff42050ee8477affe031c9900791f55078559",
+      "subsets.json": "41d54eeb1b540498503c00c684fd40ada9c651f3f020d97c35768519bbd22a75",
+      "protocol.json": "64d870e54f689da5190ad1a33586b75a4a0b2783c4afdd9a6201159f33449f58",
+      "source-sha256.json": "2db432f6a2f4b96786e682138f780b2ce47ce3d6758c4065ae5658e40f5c78fd"
+    }
+  },
+  "selected_checkpoints": {
+    "expected_fit_count": 50,
+    "fit_count": 50,
+    "approved_repeats": 5,
+    "fits": {
+      "fold_0_repeat_01_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1880,
+          "dice": 0.6928702076609095,
+          "weights": "best_epoch_1880.pt",
+          "sha256": "080e4f8d168002c920c54b9bc83af4615ebd45c463541ff3ae4c3f5f8140bfb6"
+        },
+        "fit_sha256": "b6292d00a6bbf19b7c35d14b5ea779b8cb6b71d8c6235cba4b26b039703e1e30",
+        "trainable_parameters": 6472784
+      },
+      "fold_0_repeat_01_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2240,
+          "dice": 0.7116301965755624,
+          "weights": "best_epoch_2240.pt",
+          "sha256": "8c1761930f3740fba1eb9240c5f36c2157019b03f1e391f3e1e68fe4c628a369"
+        },
+        "fit_sha256": "4b6e6585796db1200b6ea4e935d235fdfa0cd939d169679d0da26d53754bacaf",
+        "trainable_parameters": 5887466
+      },
+      "fold_0_repeat_02_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2120,
+          "dice": 0.6877640129699211,
+          "weights": "best_epoch_2120.pt",
+          "sha256": "9bb73ff1e852ccf51b7e95014b12513df2ee6f782d0df8b4ddac555d98ae5ea7"
+        },
+        "fit_sha256": "b37e4424c4bd293624c34ba0742f55776ba5423bbafe9dffc3ee7caa433c0df7",
+        "trainable_parameters": 6472784
+      },
+      "fold_0_repeat_02_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2400,
+          "dice": 0.6863389844535077,
+          "weights": "best_epoch_2400.pt",
+          "sha256": "e56dd2b14a9b6a344b1a7e843ba7d19fe23c9f322c92a888d2e7d0e3b39f7aa4"
+        },
+        "fit_sha256": "a69e8d933904db3bac82abe8a056ef8476002f5887d6878e07143f5a4486b885",
+        "trainable_parameters": 5887466
+      },
+      "fold_0_repeat_03_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1880,
+          "dice": 0.6445695404542714,
+          "weights": "best_epoch_1880.pt",
+          "sha256": "399103e6ec82691335d5d1bbe24c35cfbfd5a44dbff2d9f99d19fe2500281b57"
+        },
+        "fit_sha256": "05c191485d26727f8979d324808efaab2ff40a9e8eb31ada08523e8a2e547d44",
+        "trainable_parameters": 6472784
+      },
+      "fold_0_repeat_03_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1320,
+          "dice": 0.6677831995350281,
+          "weights": "best_epoch_1320.pt",
+          "sha256": "0bf459168aae45d715539abf588cc8aa8a91bd9650be02bf5806a2237dbc15aa"
+        },
+        "fit_sha256": "e505247c73b9b1bcb4c719e91ff033831397b9833ec1bf1d236a92dcf5bc0fb6",
+        "trainable_parameters": 5887466
+      },
+      "fold_0_repeat_04_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1120,
+          "dice": 0.7158172647500287,
+          "weights": "best_epoch_1120.pt",
+          "sha256": "7e9ff00bc75d259d4fb355c32c81e056c5b2edcabefd64ea47319459b14dc99d"
+        },
+        "fit_sha256": "52e8d018eda9d64ec8f3eeceaed2c53c8bcade02a6dacc32b66e5d1d5803b37a",
+        "trainable_parameters": 6472784
+      },
+      "fold_0_repeat_04_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1200,
+          "dice": 0.7177552807351821,
+          "weights": "best_epoch_1200.pt",
+          "sha256": "49ee82c20840ea40029262787e088e3d96cb60584dd5749725604903a80a9f43"
+        },
+        "fit_sha256": "3817f8f9c7c449d419a6e5ebb240e5f79e122e1826e5df85f6a1510ef655dfaf",
+        "trainable_parameters": 5887466
+      },
+      "fold_0_repeat_05_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2000,
+          "dice": 0.6966420480270946,
+          "weights": "best_epoch_2000.pt",
+          "sha256": "8e6a3e8a4a86cc832846b84528a69dabff364d483e2ce9f198b4897b45f319c9"
+        },
+        "fit_sha256": "ff453e7cf71b3b121039d414cbe91f251ee9ee2178650764d840d4c748f9a8b7",
+        "trainable_parameters": 6472784
+      },
+      "fold_0_repeat_05_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2600,
+          "dice": 0.6473287069517335,
+          "weights": "best_epoch_2600.pt",
+          "sha256": "4a8227eadeb82c38921f1b9063cd0c686b8535a636c8c457100da9587c72c2bf"
+        },
+        "fit_sha256": "0fbf91c719ec22855e26b4f1231755116ae41a78fe695070a4386255f3c4ce8f",
+        "trainable_parameters": 5887466
+      },
+      "fold_1_repeat_01_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1760,
+          "dice": 0.6671080788956587,
+          "weights": "best_epoch_1760.pt",
+          "sha256": "627fa9b437df1567df198d6446e208e27ce94f284f8dc057e3daada8abe5459a"
+        },
+        "fit_sha256": "aa233b9b4a6718be0a8b7c75e1f30c79a7bad388f2f3e4c70c71578febcb493c",
+        "trainable_parameters": 6472784
+      },
+      "fold_1_repeat_01_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 800,
+          "dice": 0.6207504939107487,
+          "weights": "best_epoch_0800.pt",
+          "sha256": "475e280336dd84c03f67ee7ffa1bc9db987c4db6cfc656f427f281cf37065ff6"
+        },
+        "fit_sha256": "308da65d0fc2c6dc17898f7c2cc6a1138f8b2aab42125de1d2fb9d3b6e7f47dc",
+        "trainable_parameters": 5887466
+      },
+      "fold_1_repeat_02_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 640,
+          "dice": 0.6359810050682937,
+          "weights": "best_epoch_0640.pt",
+          "sha256": "52f709ae05fb420849754c4b05b6b520253e6b0d04ee34b823a9db01377d0f5a"
+        },
+        "fit_sha256": "18ef7bf447364378a62ebd9c90e1c368af7d7b28061c062364a1375af9b68d7b",
+        "trainable_parameters": 6472784
+      },
+      "fold_1_repeat_02_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 840,
+          "dice": 0.6509874997251353,
+          "weights": "best_epoch_0840.pt",
+          "sha256": "8f2d8995b18849ff969e21d92ab4cde3c9654f48828df0b7dd79e59632334871"
+        },
+        "fit_sha256": "eb8b25d6412e57901adc39a33888ce27819baed2e5f57c565ae59ca6ca4fe8f9",
+        "trainable_parameters": 5887466
+      },
+      "fold_1_repeat_03_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1520,
+          "dice": 0.664599067670854,
+          "weights": "best_epoch_1520.pt",
+          "sha256": "d02f1e596c8ae3d6caa11bb454728949e8533e7b9329c8775141044462f8fcbb"
+        },
+        "fit_sha256": "7bee505de53a36086164460eccf83bf9c1b455c3f9ad33437e675279bd179ae3",
+        "trainable_parameters": 6472784
+      },
+      "fold_1_repeat_03_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 600,
+          "dice": 0.6584249603470822,
+          "weights": "best_epoch_0600.pt",
+          "sha256": "61b09992472ad512d3ae8b472040d30ab0c90e25d5e1cecb62f5550e1be965ac"
+        },
+        "fit_sha256": "907edd08b464f33a094b9c55fb6facb1a73b47c4aa115bbda1b484a737c6ffd7",
+        "trainable_parameters": 5887466
+      },
+      "fold_1_repeat_04_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 400,
+          "dice": 0.5477096714015448,
+          "weights": "best_epoch_0400.pt",
+          "sha256": "1295e9a340fff5fd8c1e97da8eefb151227b2238a070dbad373915e21d926923"
+        },
+        "fit_sha256": "a0657fe422a03f9ddefd06825d5e5e77a5e00bff5ccb0f6659f453f5e9a5ffeb",
+        "trainable_parameters": 6472784
+      },
+      "fold_1_repeat_04_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2680,
+          "dice": 0.5128328990538398,
+          "weights": "best_epoch_2680.pt",
+          "sha256": "a7615e11b3e452c3f9e89e978708d5296c5e27f935ba4d6e764561a07f4caebd"
+        },
+        "fit_sha256": "fff8307ec5dc44dcdce28ba0ab493bd4d8a577d5a22a3bf9b0e36613fa0c04c5",
+        "trainable_parameters": 5887466
+      },
+      "fold_1_repeat_05_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 480,
+          "dice": 0.6222686978763659,
+          "weights": "best_epoch_0480.pt",
+          "sha256": "b94f233dbc02133086a85e0a6368f4a4bd3f8f2af445bfad6ec5c7105b722f18"
+        },
+        "fit_sha256": "9c4cc7ef209484b60fe1fbaa9e8e707f03cd02916e26eab82c7d4a5682be9bc0",
+        "trainable_parameters": 6472784
+      },
+      "fold_1_repeat_05_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1200,
+          "dice": 0.5633959045191884,
+          "weights": "best_epoch_1200.pt",
+          "sha256": "35aa4e5096540db77e2cca2758536678fd7c8331bdb3286cf091b96e3ea78e28"
+        },
+        "fit_sha256": "156896e4c1f5eeaecd9ed5bb31e2d599fffb0d719f0b7b24e2f8319534f154e5",
+        "trainable_parameters": 5887466
+      },
+      "fold_2_repeat_01_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1960,
+          "dice": 0.662577481637275,
+          "weights": "best_epoch_1960.pt",
+          "sha256": "c5a40511e5778702e6c780dbcb22f9da32481f50d201acc615cb715805132f2e"
+        },
+        "fit_sha256": "30aaf9187693abdfb778d72ec2d0473e113defabb6205e77191d26bc5de65f95",
+        "trainable_parameters": 6472784
+      },
+      "fold_2_repeat_01_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2520,
+          "dice": 0.7048648514778294,
+          "weights": "best_epoch_2520.pt",
+          "sha256": "b02a972ee10a368ed7d1f54b862fbc0c73a0920c87598f15afd3177ea930582f"
+        },
+        "fit_sha256": "c5046dd2552a7950229c77540b8f3371c1c5c8cccfcc03ed44915ab764b3efbf",
+        "trainable_parameters": 5887466
+      },
+      "fold_2_repeat_02_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 920,
+          "dice": 0.7182826074146547,
+          "weights": "best_epoch_0920.pt",
+          "sha256": "bc174fc9bbd315863ed50c8f4be48f80ded675e144e9628d47adc608a1277e9c"
+        },
+        "fit_sha256": "b2f42b491b700cacb9d0964bf76477e85bace6b19132efae1be5ada1091f50cb",
+        "trainable_parameters": 6472784
+      },
+      "fold_2_repeat_02_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1080,
+          "dice": 0.7000963673797763,
+          "weights": "best_epoch_1080.pt",
+          "sha256": "5baa36818f9da35f81ea5e8c37d0679124f4486889455038fee39e24fd78f141"
+        },
+        "fit_sha256": "05574e5195389fbb93da3f096468b772cd64b3de9cbf72bf340cddc94d6a0d2f",
+        "trainable_parameters": 5887466
+      },
+      "fold_2_repeat_03_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1920,
+          "dice": 0.7039798508279742,
+          "weights": "best_epoch_1920.pt",
+          "sha256": "4e57a3c4699cbeac205b9719b46b9e7f2e208c849d0e8d96b177d884e5bb1972"
+        },
+        "fit_sha256": "16dc4a508d7f9561f66398a5592f3beed3d1a62ff26d80529d2378902f2f21d3",
+        "trainable_parameters": 6472784
+      },
+      "fold_2_repeat_03_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2400,
+          "dice": 0.6770338136206175,
+          "weights": "best_epoch_2400.pt",
+          "sha256": "4b519076794fdcb125d0b323572159c734f90f93bb40ef7807960eb57ae96d0b"
+        },
+        "fit_sha256": "5c91dabb96800271bcdca7b3e8fd00f6082a8662871904a55166f16306f60153",
+        "trainable_parameters": 5887466
+      },
+      "fold_2_repeat_04_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 440,
+          "dice": 0.6696213803508654,
+          "weights": "best_epoch_0440.pt",
+          "sha256": "e7e9165737afaacbcfb3d53824c48fbd311ba528ed7f544ba0d013caf58966c9"
+        },
+        "fit_sha256": "0e83637b4d665ff0b43e9ea8e83e61cae055fecef8acc9ee21cd16d7f1409026",
+        "trainable_parameters": 6472784
+      },
+      "fold_2_repeat_04_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 3440,
+          "dice": 0.6683311801391901,
+          "weights": "best_epoch_3440.pt",
+          "sha256": "27c585f6ce033a84878b65f46bb20f0f4317fba8fae8647c0740a3fbf13fe013"
+        },
+        "fit_sha256": "6de84c1c06c4c112b5c1b8c9cc2b99b0b801370b254fd5731a922de59a474a5c",
+        "trainable_parameters": 5887466
+      },
+      "fold_2_repeat_05_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 760,
+          "dice": 0.6273727706906082,
+          "weights": "best_epoch_0760.pt",
+          "sha256": "51962b8e2e79ff1ab1a383015fedb5bde1c82edcac2e506523dcc391e40ed226"
+        },
+        "fit_sha256": "81f8f9debf76f395b3e12fe5e6c7fc5e52b60732e63f6a7e02b196ae0f90ba0e",
+        "trainable_parameters": 6472784
+      },
+      "fold_2_repeat_05_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2400,
+          "dice": 0.6709100440331328,
+          "weights": "best_epoch_2400.pt",
+          "sha256": "2da586d21f281ff9037b6c7fd86529b0da332f4fcb4f4f3e63f01cabe4bf1506"
+        },
+        "fit_sha256": "e8194bbf5644ea419ab53de4152e546041e4c33d7ed99ce5d46c59263b1f8819",
+        "trainable_parameters": 5887466
+      },
+      "fold_3_repeat_01_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1600,
+          "dice": 0.675951446262542,
+          "weights": "best_epoch_1600.pt",
+          "sha256": "c57fee3c945047b4b3fa0f5d920abcd0517964eb138ed91b13183aaa3141b299"
+        },
+        "fit_sha256": "a390992cc85d5fd59e39d231d81cda4494eab46bcce4c43ca8305d35f87f97e9",
+        "trainable_parameters": 6472784
+      },
+      "fold_3_repeat_01_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1800,
+          "dice": 0.6670992928671637,
+          "weights": "best_epoch_1800.pt",
+          "sha256": "1121dab779cf280f70930eaf2d9552b1bb7dd3e85fb5730ccfaeec70152bc326"
+        },
+        "fit_sha256": "3c425cf59b66768693e4befd28c333c979c8364fa6dff3e7c1a0e56997c033cd",
+        "trainable_parameters": 5887466
+      },
+      "fold_3_repeat_02_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 840,
+          "dice": 0.5666075853911786,
+          "weights": "best_epoch_0840.pt",
+          "sha256": "74e326ce5f36072595067ebb3158d5073808d55fe484bfedc5cb8002092902d7"
+        },
+        "fit_sha256": "d0495a4a52e3ee0bba626c2c0bc075eda4b58208ec38657f7078e3cd40a1be3e",
+        "trainable_parameters": 6472784
+      },
+      "fold_3_repeat_02_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 840,
+          "dice": 0.5753147179230261,
+          "weights": "best_epoch_0840.pt",
+          "sha256": "d3ae3a94fbce90286765e04a7ea8e7e47eddce295def5715ab67b9d25279e01e"
+        },
+        "fit_sha256": "447ca1f8b9d1dac491e53a8f296900c078b1b077aba4f3991b2856b3f17b51f0",
+        "trainable_parameters": 5887466
+      },
+      "fold_3_repeat_03_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2000,
+          "dice": 0.6275402849681384,
+          "weights": "best_epoch_2000.pt",
+          "sha256": "2f21e2ed5284ffc001e23d48479c7c12a96b3b4ccb2a48c557034400b52c5448"
+        },
+        "fit_sha256": "7da6d23f7737eceacc615d9b9a69b6ccf843692e8da2af6cce2f3ed5ea92db31",
+        "trainable_parameters": 6472784
+      },
+      "fold_3_repeat_03_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1720,
+          "dice": 0.6553120317530879,
+          "weights": "best_epoch_1720.pt",
+          "sha256": "a8a1fd3054973ce7f60b4fe91db88b7ecef03296e3c81d062f3345f0d7240248"
+        },
+        "fit_sha256": "e80e23490468e9836961cc4bc34f61180c9e5f2a458f68bc3fcba5423fccf581",
+        "trainable_parameters": 5887466
+      },
+      "fold_3_repeat_04_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1400,
+          "dice": 0.6223184055911823,
+          "weights": "best_epoch_1400.pt",
+          "sha256": "bcf9333799bbea974aa0cb53cb7fb6e8b286f077f9781873d3b3c6edc43d6769"
+        },
+        "fit_sha256": "f40839c6ef7d2ac0d8acee9564c9759263c258a6696cbf49e01c0a5dd3a7a3d2",
+        "trainable_parameters": 6472784
+      },
+      "fold_3_repeat_04_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1760,
+          "dice": 0.5861489507532278,
+          "weights": "best_epoch_1760.pt",
+          "sha256": "22efdd914896c6f24bf1d7a9c89a39f966b4a8610a9723c71bc8d71d05b0700c"
+        },
+        "fit_sha256": "18d2f742b8c74f90bea9b372a54e369953c831fe3a8f19283cc2602e45178c48",
+        "trainable_parameters": 5887466
+      },
+      "fold_3_repeat_05_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2000,
+          "dice": 0.6388241622309007,
+          "weights": "best_epoch_2000.pt",
+          "sha256": "159c6cde532556a8fe18c5519e6844c4a653f761a4a2b342fe7f8c49a2d84dfb"
+        },
+        "fit_sha256": "c257bf7a663ba04adc8092f1a80794be5b7583dd9a4b406ee3cedf265c94521d",
+        "trainable_parameters": 6472784
+      },
+      "fold_3_repeat_05_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 840,
+          "dice": 0.6645401072410668,
+          "weights": "best_epoch_0840.pt",
+          "sha256": "e5ab0c14381b803c88dad1d1b36646b47702825c1c9ba7e5138a89e68356ae7d"
+        },
+        "fit_sha256": "109025fc49b2b603d46811c070977dd6446f932285a0e19fe5fbaaa3bf75c141",
+        "trainable_parameters": 5887466
+      },
+      "fold_4_repeat_01_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 840,
+          "dice": 0.7203719141837739,
+          "weights": "best_epoch_0840.pt",
+          "sha256": "2513b6a3fa13c9e7c5f01028b2f6bc688db10e374ab7bb474170aa8eddd15267"
+        },
+        "fit_sha256": "cca32caff7520eb14c90fe290fb5b245bb1f6aa18c3e18884b1e8c843c253468",
+        "trainable_parameters": 6472784
+      },
+      "fold_4_repeat_01_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2400,
+          "dice": 0.747036451880864,
+          "weights": "best_epoch_2400.pt",
+          "sha256": "1e84cedddcecd5a34fd6544d4b52661ab9fe4958f92864d314f7db24bb556777"
+        },
+        "fit_sha256": "3779115cc70a9652e928d7b050fd57949cb60bc08b60e6fdc847bb0c6bb3ec26",
+        "trainable_parameters": 5887466
+      },
+      "fold_4_repeat_02_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1760,
+          "dice": 0.7413068327610358,
+          "weights": "best_epoch_1760.pt",
+          "sha256": "d296c0265c1f0cf2978908c834a48a7bf12d07fd76dbb1bdcee8ff61b8866a90"
+        },
+        "fit_sha256": "c9abc7b79e394bd1b556564bcd40b785ca001947b7809e4added3aea2030a7fa",
+        "trainable_parameters": 6472784
+      },
+      "fold_4_repeat_02_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1720,
+          "dice": 0.6827534863996414,
+          "weights": "best_epoch_1720.pt",
+          "sha256": "480308965dd583d9da009e07a232f47ce9a3264a89ead06554b1a26f9911addc"
+        },
+        "fit_sha256": "47c958f5240c34b009661757483a49fecf243ef2854bbc763ca9b01397f50e7f",
+        "trainable_parameters": 5887466
+      },
+      "fold_4_repeat_03_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 2840,
+          "dice": 0.7461300030639979,
+          "weights": "best_epoch_2840.pt",
+          "sha256": "1f39460b8b9127cb818d83c4f65c10ddceac83c8bbbc1d6c7e58016d91bbe6ae"
+        },
+        "fit_sha256": "e81e6d37580f0d6c1e4b7d1ba3ea8760895864f193d0f509963a6692e11168f6",
+        "trainable_parameters": 6472784
+      },
+      "fold_4_repeat_03_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1360,
+          "dice": 0.732773013834962,
+          "weights": "best_epoch_1360.pt",
+          "sha256": "224e17b29470a37675936b3ed695c40c6d3375cd4e310c2a8e119453507c270a"
+        },
+        "fit_sha256": "bad68696e451df633f36fb7edf052f391afd51cddbef45867efa810daddc6ae4",
+        "trainable_parameters": 5887466
+      },
+      "fold_4_repeat_04_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1760,
+          "dice": 0.7707367692312883,
+          "weights": "best_epoch_1760.pt",
+          "sha256": "23fe7e5093f9ec2f5b147d7eeecf0b33049bb64346be863fe9092076ac7f6f0c"
+        },
+        "fit_sha256": "60b53b2ec1ed286c5a368d863a87589448a176b6261adab086f2037952a50c20",
+        "trainable_parameters": 6472784
+      },
+      "fold_4_repeat_04_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1280,
+          "dice": 0.7912632750470849,
+          "weights": "best_epoch_1280.pt",
+          "sha256": "12b55efd3c58083304e6af5fcd5a07b9e560c1c189019ea455dff0e39966d38a"
+        },
+        "fit_sha256": "1afd79cd1c245795f92a3c1afcccd2306fb24772f811c7da34cadb7ae4b10f77",
+        "trainable_parameters": 5887466
+      },
+      "fold_4_repeat_05_multi_gate": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1480,
+          "dice": 0.8055588914167979,
+          "weights": "best_epoch_1480.pt",
+          "sha256": "4aa38fc1bc7ff9e307737bc638fae882852ef800c731b3e0ffe5839c78bc17d3"
+        },
+        "fit_sha256": "faeeb8726254fb1a40414c9bf8c04bdc4f965517c07f250f49cb9be8afc6b1f1",
+        "trainable_parameters": 6472784
+      },
+      "fold_4_repeat_05_same_width": {
+        "event": "complete",
+        "epochs": 4000,
+        "updates": 28000,
+        "validation_checks": 100,
+        "best": {
+          "epoch": 1640,
+          "dice": 0.7842353022830966,
+          "weights": "best_epoch_1640.pt",
+          "sha256": "1edf3f7611c922ca3cfc38d9cc36743c189e7511e64636ae9caed81ec845ad54"
+        },
+        "fit_sha256": "e0b1384cb680877c2df30054c40979cd22f28f1f9f7df377ea9d410604015200",
+        "trainable_parameters": 5887466
+      }
+    },
+    "test_by_fold": {
+      "0": [
+        "PANCREAS_0001",
+        "PANCREAS_0005",
+        "PANCREAS_0010",
+        "PANCREAS_0011",
+        "PANCREAS_0016",
+        "PANCREAS_0017",
+        "PANCREAS_0019",
+        "PANCREAS_0032",
+        "PANCREAS_0038",
+        "PANCREAS_0039",
+        "PANCREAS_0045",
+        "PANCREAS_0053",
+        "PANCREAS_0060",
+        "PANCREAS_0062",
+        "PANCREAS_0066",
+        "PANCREAS_0078"
+      ],
+      "1": [
+        "PANCREAS_0002",
+        "PANCREAS_0006",
+        "PANCREAS_0012",
+        "PANCREAS_0020",
+        "PANCREAS_0023",
+        "PANCREAS_0028",
+        "PANCREAS_0029",
+        "PANCREAS_0034",
+        "PANCREAS_0036",
+        "PANCREAS_0041",
+        "PANCREAS_0044",
+        "PANCREAS_0046",
+        "PANCREAS_0047",
+        "PANCREAS_0051",
+        "PANCREAS_0052",
+        "PANCREAS_0077"
+      ],
+      "2": [
+        "PANCREAS_0003",
+        "PANCREAS_0007",
+        "PANCREAS_0013",
+        "PANCREAS_0021",
+        "PANCREAS_0026",
+        "PANCREAS_0030",
+        "PANCREAS_0031",
+        "PANCREAS_0037",
+        "PANCREAS_0042",
+        "PANCREAS_0048",
+        "PANCREAS_0056",
+        "PANCREAS_0057",
+        "PANCREAS_0058",
+        "PANCREAS_0064",
+        "PANCREAS_0067",
+        "PANCREAS_0071"
+      ],
+      "3": [
+        "PANCREAS_0004",
+        "PANCREAS_0009",
+        "PANCREAS_0014",
+        "PANCREAS_0015",
+        "PANCREAS_0022",
+        "PANCREAS_0024",
+        "PANCREAS_0035",
+        "PANCREAS_0049",
+        "PANCREAS_0055",
+        "PANCREAS_0059",
+        "PANCREAS_0061",
+        "PANCREAS_0063",
+        "PANCREAS_0073",
+        "PANCREAS_0074",
+        "PANCREAS_0076",
+        "PANCREAS_0080"
+      ],
+      "4": [
+        "PANCREAS_0008",
+        "PANCREAS_0018",
+        "PANCREAS_0027",
+        "PANCREAS_0033",
+        "PANCREAS_0040",
+        "PANCREAS_0043",
+        "PANCREAS_0050",
+        "PANCREAS_0054",
+        "PANCREAS_0065",
+        "PANCREAS_0068",
+        "PANCREAS_0069",
+        "PANCREAS_0072",
+        "PANCREAS_0075",
+        "PANCREAS_0079",
+        "PANCREAS_0081",
+        "PANCREAS_0082"
+      ]
+    },
+    "frozen_utc": "2026-12-07T11:05:42+00:00"
+  },
+  "reference_run": "/home/tanht/.cache/attention-unet-runs/Attention-Gated-Netwroks/ablation_01/run_001",
+  "evaluation_device": {
+    "index": 6,
+    "uuid": "GPU-27ac9680-52ed-8b09-1cf3-be09a3d9dabd",
+    "name": "NVIDIA RTX A5000",
+    "memory_used_mib": 226,
+    "utilization_pct": 0,
+    "total_mib": 24564,
+    "driver": "560.35.05",
+    "preselected_utc": "2026-12-07T11:56:25+00:00",
+    "previous_gpu_index": 2,
+    "selection_reason": "Original GPU unavailable at scoring. Select one idle A5000 before any held-out evaluation."
+  },
+  "code_sha256": {
+    "pilot_ablation3.py": "58b6a4f27b99b597019291c4c9829a766f68310ecd0347909257dd2dd5e50847",
+    "training_input.py": "f522fa12c619b081359640c3abcc8cc12565d4927f418019d4b18602f67ef342",
+    "study_model.py": "8cdb487cd100156fa7ae6c949ee562949508f98acb8785d2c83333a5affa6839",
+    "fit.py": "7e117db7858a327c247bf5f84e2d42c13db96381c25bb66ab13daa2e83b8cc66",
+    "run.py": "5a35b5da8a51177cf540ca19cc0cda43dbb34753603ebf885d4b06f9781342d4"
+  },
+  "commands": "/home/tanht/.cache/attention-unet-runs/Attention-Gated-Netwroks/ablation_03/run_001/commands.jsonl"
+}

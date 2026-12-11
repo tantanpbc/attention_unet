@@ -4,9 +4,31 @@ __pycache__/
 *$py.class
 *.pyc
 
-# Saved results
+# Local datasets and volumes
+/data/
+/datasets/
+*.dcm
+*.dicom
+*.nii
+*.nii.gz
+*.mha
+*.mhd
+*.nrrd
+*.npy
+*.npz
+
+# Model weights and training state
 checkpoints/
 checkpoints_2/
+/weights/
+*.pt
+*.pth
+*.pth.tar
+*.ckpt
+*.safetensors
+*.onnx
+*.h5
+*.hdf5
 
 # C extensions
 *.so
