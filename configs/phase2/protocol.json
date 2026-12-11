@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "seed": 20261205,
+  "patch_hwd": [
+    160,
+    160,
+    96
+  ],
+  "spacing_mm": [
+    2,
+    2,
+    2
+  ],
+  "batch_size": 2,
+  "updates": 28000,
+  "validation_every": 280,
+  "optimizer": {
+    "lr": 0.0001,
+    "weight_decay": 0.000001,
+    "betas": [
+      0.9,
+      0.999
+    ]
+  },
+  "lr_step": 7000,
+  "lr_decay": 0.5,
+  "allow_tf32": true,
+  "prefetch_workers": 2,
+  "slice_batch_size": 8,
+  "models": [
+    "unet",
+    "attention_unet",
+    "mednext",
+    "segmate",
+    "swin_unetr"
+  ],
+  "training_datasets": [
+    "nih",
+    "amos-ct",
+    "amos-mri"
+  ],
+  "folds": 5
+}

@@ -1,0 +1,75 @@
+{
+  "source": "Phase 1 ablation 01 validation-selected state dictionaries",
+  "fits": [
+    {
+      "model": "unet",
+      "fold": 0,
+      "selected_epoch": 490,
+      "sha256": "c40eba5b901e87ffc2096f6c7a6f49aa48bb1ed97eec274612c428d0b0836646",
+      "archived_path": "fits/fold_0_same_width/best_epoch_0490.pt"
+    },
+    {
+      "model": "unet",
+      "fold": 1,
+      "selected_epoch": 350,
+      "sha256": "928ba12531b288cddad347850ac1fb15397c93969fee2b7aa051c526b6cd0ff7",
+      "archived_path": "fits/fold_1_same_width/best_epoch_0350.pt"
+    },
+    {
+      "model": "unet",
+      "fold": 2,
+      "selected_epoch": 340,
+      "sha256": "c53fe4d5e0d645c72da2a110b65ef4888175b0b93de878c11f341fc0f426498b",
+      "archived_path": "fits/fold_2_same_width/best_epoch_0340.pt"
+    },
+    {
+      "model": "unet",
+      "fold": 3,
+      "selected_epoch": 520,
+      "sha256": "0a449b3274c43a1469f696417091ae0ea66e9426cb204ffb5fe221a4390c58ff",
+      "archived_path": "fits/fold_3_same_width/best_epoch_0520.pt"
+    },
+    {
+      "model": "unet",
+      "fold": 4,
+      "selected_epoch": 980,
+      "sha256": "6aec974917e2c51e14aa739b45caa308114249a2c4fdf042a197bcd864b9db37",
+      "archived_path": "fits/fold_4_same_width/best_epoch_0980.pt"
+    },
+    {
+      "model": "attention_unet",
+      "fold": 0,
+      "selected_epoch": 330,
+      "sha256": "9ab1ac6051fc0f5de877a90d8899ecd57e0345d7e6120ea8abebd3b942d26801",
+      "archived_path": "fits/fold_0_multi_gate/best_epoch_0330.pt"
+    },
+    {
+      "model": "attention_unet",
+      "fold": 1,
+      "selected_epoch": 510,
+      "sha256": "f683a895327d92a499a427286e09a66fd5412c2a9cc8ee205c52fdd1f7865faa",
+      "archived_path": "fits/fold_1_multi_gate/best_epoch_0510.pt"
+    },
+    {
+      "model": "attention_unet",
+      "fold": 2,
+      "selected_epoch": 510,
+      "sha256": "b8527fa9cc220befa413c95762a724c427659fd68a58f744d246bee05f130537",
+      "archived_path": "fits/fold_2_multi_gate/best_epoch_0510.pt"
+    },
+    {
+      "model": "attention_unet",
+      "fold": 3,
+      "selected_epoch": 270,
+      "sha256": "17d7caeaf22aa79124477b65697575a5952ebc6eb0f98b97b5ec5e3933c6e7d7",
+      "archived_path": "fits/fold_3_multi_gate/best_epoch_0270.pt"
+    },
+    {
+      "model": "attention_unet",
+      "fold": 4,
+      "selected_epoch": 740,
+      "sha256": "a867626e52883efff4863fcedb690508a0552be5427f9362fa44c56e4df62cb2",
+      "archived_path": "fits/fold_4_multi_gate/best_epoch_0740.pt"
+    }
+  ]
+}

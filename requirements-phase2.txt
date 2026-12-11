@@ -1,0 +1,12 @@
+# Install the PyTorch/torchvision pair for your device first, as shown in README.md.
+numpy==2.2.6
+scipy==1.15.3
+pydicom==3.0.2
+nibabel==5.3.2
+einops==0.8.2
+timm==1.0.22
+huggingface-hub==0.36.0
+safetensors==0.7.0
+PyYAML==6.0.2
+Pillow==11.3.0
+packaging==25.0

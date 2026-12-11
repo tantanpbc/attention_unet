@@ -1,0 +1,23 @@
+[
+  {
+    "name": "MedNeXt v1-S",
+    "directory": "MedNeXt",
+    "url": "https://github.com/MIC-DKFZ/MedNeXt.git",
+    "revision": "0b78ed869fbd1cc2fd38754d2f8519f1b72d43ba",
+    "license": "Apache-2.0"
+  },
+  {
+    "name": "SegMate EfficientNetV2-M",
+    "directory": "SegMate",
+    "url": "https://github.com/andreibunea99/SegMate.git",
+    "revision": "407bcc3a8d4991fd61c7b3b7b937bcad520dff68",
+    "license": "Upstream README provides research-use language. Retrieve directly from upstream."
+  },
+  {
+    "name": "Swin UNETR (MONAI 1.5.2)",
+    "directory": "MONAI",
+    "url": "https://github.com/Project-MONAI/MONAI.git",
+    "revision": "d18565fb3e4fd8c556707f91ac280a2dc3f681c1",
+    "license": "Apache-2.0"
+  }
+]

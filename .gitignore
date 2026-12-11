@@ -133,3 +133,7 @@ venv.bak/
 *~
 .#*
 flycheck*
+
+# Local Phase 2 code checkouts and run artifacts
+/third_party/
+/runs/
