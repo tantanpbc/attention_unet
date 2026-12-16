@@ -1,6 +1,6 @@
 # Attention U-Net research plan
 
-**Status** — Ablations 1–5 are complete. Phase 2 (more datasets and baseline models) is scoped in [Phase 2](#phase-2-additional-datasets-and-baseline-models) and has not started.
+**Status** — Ablations 1–5 are complete. [Phase 2](#phase-2-additional-datasets-and-baseline-models) is underway.
 
 ## Executive summary
 
@@ -85,15 +85,15 @@ For the first improvement experiment, add **channel weighting alone** to the ori
 
 ## Phase 2: additional datasets and baseline models
 
-Measure how Attention U-Net compares with four baselines on NIH Pancreas-CT v2, AMOS22-CT, and AMOS22-MRI. Use WORD once at the end to measure how the NIH-trained models transfer to a different abdominal CT cohort. Phase 2 compares the five models. The Phase 1 ablations remain the record of the controlled architecture experiments.
+Compare Attention U-Net, its hybrid-gated variant, and three baselines on NIH Pancreas-CT v2 and AMOS22-MRI. NIH provides the CT benchmark, and AMOS22-MRI adds MRI coverage with independently trained models. AMOS22-CT is deferred for a future revision. Interpret comparisons within each cohort, since modality, patient cohort, and organ labels differ between NIH and AMOS. Use WORD once at the end to measure how the NIH-trained models transfer to a different abdominal CT cohort. The Phase 1 ablations remain the record of the controlled architecture experiments.
 
 ### Datasets
 
 | Dataset | Role and endpoints | Evaluation set | New fits |
 |---|---|---|---:|
 | **NIH Pancreas-CT v2** | Binary pancreas segmentation | The original five patient folds across 80 cases | 15 |
-| **AMOS22-CT** | Pancreas, liver, and spleen segmentation | Five patient folds from the labeled CT pool | 25 |
-| **AMOS22-MRI** | The same three organs, with models trained independently on MRI | Five patient folds from the labeled MRI pool | 25 |
+| **AMOS22-MRI** | Pancreas, liver, and spleen segmentation, with models trained independently on MRI | Five patient folds from the labeled MRI pool | 25 |
+| **AMOS22-CT** | Deferred for future revision | Prepared labeled CT pool and five folds | 0 in the active phase |
 | **WORD** | Final external evaluation of pancreas segmentation with frozen NIH checkpoints | The 30 official test cases | 0 |
 
 **Scope and dataset context.** AMOS22 provides a public multi-organ comparison. The original paper's CT-150 cohort has no verified public release, and its methods text lists organs that differ from the rows in Table 1. The AMOS paper reports scanner-related performance differences, especially on MRI. Interpret scanner-mixed folds in light of that difference and use published AMOS numbers as context for the authors' protocol. [Attention U-Net paper, Section 3](https://arxiv.org/html/1804.03999v3#S3) · [AMOS paper](https://arxiv.org/abs/2206.08023)
@@ -105,71 +105,116 @@ Measure how Attention U-Net compares with four baselines on NIH Pancreas-CT v2, 
 | CNN | **Same-width 3D U-Net** · released `unet_ct_dsv` | 3D | Ungated control with the same channel widths |
 | CNN with gates | **Attention U-Net** · released `unet_ct_multi_att_dsv` | 3D | Main model with the original multi-gate architecture |
 | ConvNeXt CNN | **MedNeXt v1-S** · official MICCAI 2023 implementation | 3D | Modern CNN baseline with a released implementation |
-| Efficient CNN | **SegMate with EfficientNetV2-M** · authors' research implementation | 2.5D | Efficiency comparator with three-slice input |
 | Hybrid Transformer | **Swin UNETR** · MONAI implementation | 3D | Transformer encoder with a CNN decoder |
+| CNN with hybrid gates | **Hybrid-gated Attention U-Net** · 3D adaptation of Yan and Zhang | 3D | Paired comparison with Attention U-Net under the matched cohort recipes |
 
-Use **65 new training fits**. The NIH comparison reuses ten checkpoints from Phase 1 and adds 15 fits for the three new models. AMOS22-CT and AMOS22-MRI each use 25 fits. The conclusions apply to these five implementations and their training conditions. [Phase 1 models and checkpoint provenance](ablation_study/ablation_01/reproduction.json)
+The revised phase calls for **40 new training fits**. The NIH comparison reuses ten checkpoints from Phase 1 and adds 15 MedNeXt, Swin UNETR, and hybrid Attention U-Net fits. AMOS22-MRI adds 25 fits, for **50 selected checkpoints** across NIH and MRI. The conclusions apply to these five implementations and their training conditions. [Phase 1 models and checkpoint provenance](ablation_study/ablation_01/reproduction.json)
+
+**Scope revision, December 14, 2026.** SegMate was removed from the comparison after the three corrected NIH fits completed 28,000 updates and ended with sustained zero inner-validation pancreas Dice. The decision used the training and inner-validation logs. Keep the existing SegMate logs and checkpoints in the archive and document the exclusion in the Phase 2 report.
 
 ### Phase 2 sequence
 
 #### 1. Pin the models and phase-wide training controls
 
 - Reuse the Phase 1 U-Net and Attention U-Net model definitions. Use **MedNeXt v1-S** for the ConvNeXt slot and record the official source revision. The v2 preprint links to nnU-Net, and the maintainers described its release as pending when it was checked. [MedNeXt v1 implementation](https://github.com/MIC-DKFZ/MedNeXt) · [MedNeXt-v2 release discussion](https://github.com/MIC-DKFZ/nnUNet/issues/3022)
-- Pin **SegMate with EfficientNetV2-M** and disable pretrained encoder weights. Feed three adjacent axial slices through its slice-fusion path, predict the center slice, and stack the predictions into 3D volumes. Use the same in-plane crop and document the slice sampling and border handling. [SegMate reference code](https://github.com/andreibunea99/SegMate)
 - Pin the **MONAI Swin UNETR** version and configuration. The Phase 1 `160 × 160 × 96` crop is divisible by 32 along each axis. Verify the input and full-resolution output shapes for all models. [MONAI architecture documentation](https://monai.readthedocs.io/en/1.5.2/networks.html#swinunetr)
+- Use the approved [hybrid-gate architecture and schedule](#hybrid-gate-benchmark) for the paired gate comparison.
 - Train every new fit from scratch. Use Phase 1's seed `20261205`, augmentations, effective batch size of **2**, and **28,000 Adam updates**. Start at `1e-4` and halve the learning rate every **7,000 updates**. Use Dice loss on the final logits, retaining the released fusion for the two Phase 1 architectures. Check full-volume pancreas Dice on the inner validation set every **280 updates**. Select the highest mean validation Dice with the earliest check breaking ties. Record architecture-specific input differences and the runtime configuration. [Phase 1 training protocol](ablation_study/ablation_01/report.md#methods)
 
 #### 2. Verify the runner before queuing fits
 
 Bring the reusable code from the archived Phase 1 runner into the Phase 2 workflow. Verify the hashes of the five existing NIH checkpoints per reference model. Check model construction, one training update, validation, checkpoint save and resume, and full-volume scoring. Confirm that the shared inference adapter reproduces single-checkpoint Phase 1 predictions on an NIH validation case. Profile representative runs for time, RAM, and peak GPU memory before giving a completion estimate.
 
-Run one fit per GPU in a detached server session under the **four-GPU cap**. Save restartable checkpoints and log progress by fit and validation check. Use the notebook rules for any Kaggle execution, including the end-to-end toy pass and recoverable ZIP output. [Phase 1 checkpoint provenance](ablation_study/ablation_01/reproduction.json) · [Kaggle notebook rules](KAGGLE_NOTEBOOK_RULES.md)
+Run one fit per GPU in a detached server session. The approved hybrid queue can use **up to five idle A5000s**. Save restartable checkpoints and log progress by fit and validation check. Use the notebook rules for any Kaggle execution, including the end-to-end toy pass and recoverable ZIP output. [Phase 1 checkpoint provenance](ablation_study/ablation_01/reproduction.json) · [Kaggle notebook rules](KAGGLE_NOTEBOOK_RULES.md)
 
 #### 3. Complete the NIH training
 
-Use the frozen **56 training / 8 validation / 16 test** split in each NIH fold. Train MedNeXt v1-S, SegMate, and Swin UNETR across all five folds. Save the validation histories and hashes of the selected 15 checkpoints. Verify the ten Phase 1 reference checkpoints in the same release manifest. Use the inner validation scans for any training and checkpoint decisions. [Frozen NIH folds](ablation_study/ablation_01/reproduction.json)
+Use the frozen **56 training / 8 validation / 16 test** split in each NIH fold. Train MedNeXt v1-S, Swin UNETR, and hybrid Attention U-Net across all five folds. Save the validation histories and hashes of the 15 new checkpoints. Verify the ten Phase 1 reference checkpoints in the same release manifest. Use the inner validation scans for any training and checkpoint decisions. [Frozen NIH folds](ablation_study/ablation_01/reproduction.json)
 
-#### 4. Prepare AMOS22-CT and AMOS22-MRI
+#### 4. Use the verified AMOS22-MRI cache
 
-Get the official **24.2 GB** CT and MRI archive and its metadata. Verify storage, checksum, image–mask matches, modality, spacing and geometry, and the organ IDs in `dataset.json`. Map pancreas, liver, and spleen to three foreground classes with background. Resample images to **2 mm isotropic** and masks with nearest-neighbor interpolation. Normalize MRI intensities per volume and use the Phase 1 CT intensity normalization for CT.
+The verified cache contains **60 MRI image–mask pairs** on a **2 mm isotropic** grid. Images use linear interpolation, and masks use nearest-neighbor interpolation with background, pancreas, liver, and spleen mapped to IDs 0–3. Preparation applies per-volume z-score normalization to nonzero MRI voxels and preserves zero padding. The cache stores the normalized arrays uncompressed for local reads. Training reads these arrays and generates the seeded crops and augmentations as each patch is sampled. [MRI intensity preprocessing](../phase2/data.py#L44) · [Preparation notes](preparation_plan.md#preparation-status)
 
-Build five patient-level folds within each modality from the labeled training and validation pools. The organizers released the official test images without ground truth. If the labeled pools contain the expected **300 CT** and **60 MRI** scans, target approximately **210/30/60 CT** and **42/6/12 MRI** for training, inner validation, and outer testing in each fold. Verify those counts from the release, group scans by patient, record scanner balance where metadata permits, and freeze the split, seed, and preprocessing manifests. The small MRI test folds limit precision. [Official AMOS22 archive and metadata](https://zenodo.org/records/7262581) · [Challenge release announcement](https://amos22.grand-challenge.org/Home/)
+Use the five frozen MRI folds at seed `20261205`, each with **42 training / 6 inner-validation / 12 outer-test cases**. These folds use the labeled training and validation pools and record scanner balance and conservative patient grouping. The official challenge test images were released without ground truth. The small MRI test folds limit precision. The prepared 300-case CT cache and 210/30/60 folds are available for future revision. [Official AMOS22 archive and metadata](https://zenodo.org/records/7262581) · [Challenge release announcement](https://amos22.grand-challenge.org/Home/)
 
-#### 5. Complete the AMOS training
+#### 5. Complete the AMOS22-MRI training
 
-Train all five models from scratch on the five CT folds and the five MRI folds. Use the phase-wide update budget and select checkpoints on inner validation pancreas Dice. Verify that both modality pipelines load all four output classes and reconstruct valid full-volume masks. Record validation histories, selected checkpoints, and deviations for the **25 CT fits and 25 MRI fits**.
+Train all five models from scratch on the five MRI folds. Use the phase-wide update budget and select checkpoints on inner validation pancreas Dice. Verify that the MRI pipeline loads all four output classes and reconstructs valid full-volume masks. Record validation histories, selected checkpoints, and deviations for the **25 MRI fits**.
 
-#### 6. Freeze the checkpoints and score the NIH and AMOS folds
+#### 6. Freeze the checkpoints and score the NIH and AMOS22-MRI folds
 
-Verify the selected checkpoints for all five models on all three training cohorts. Score the original held-out folds after the checkpoint release is frozen. Use one out-of-fold prediction per patient and model. Report pancreas Dice as the primary endpoint, with liver and spleen results on AMOS. Use paired patient-level 95% intervals and show fold sensitivity. Include recall, precision, and average symmetric surface distance (ASSD), with counts for empty predictions and undefined distances. [Phase 1 evaluation conventions](ablation_study/ablation_01/report.md#measured-held-out-results)
+Freeze a release containing **25 NIH and 25 MRI checkpoints** for the five active models. The freeze command checks completed fits against the recorded training protocol, dataset manifest, model adapter and source hashes, and selected weight digest. Before including staged scores in the final comparison, verify that their checkpoint hashes and case lists match the complete release. [Checkpoint release code](../phase2/__main__.py#L19)
+
+The ten AMOS22-MRI U-Net and Attention U-Net folds ran on one A5000. The final scoring run verifies all 40 staged folds against the frozen release, adds the ten hybrid folds, and runs WORD last. [Final scoring status](../runs/phase2/phase2-remaining-scoring-20261214T070334Z/status.json)
+
+Complete held-out scoring on the original NIH and MRI folds using the frozen release. Use one out-of-fold prediction per patient and model. Report pancreas Dice as the primary endpoint, with liver and spleen results on AMOS22-MRI. Use paired patient-level 95% intervals and show fold sensitivity. Include recall, precision, and average symmetric surface distance (ASSD), with counts for empty predictions and undefined distances. [Phase 1 evaluation conventions](ablation_study/ablation_01/report.md#measured-held-out-results)
 
 #### 7. Run WORD once as the final held-out evaluation
 
-Start this evaluation after **all NIH, AMOS22-CT, and AMOS22-MRI training is complete and the checkpoint selections are frozen**.
+Start this evaluation after **all active NIH and AMOS22-MRI training is complete and the checkpoint selections are frozen**.
 
 1. Stage the official 30 test scans and masks. Match by case ID, verify image–mask geometry and the pancreas label, remap to pancreas and background, and freeze the case list and source versions. NIH and WORD both provide abdominal CT with pancreas annotations and differ in clinical cohort and acquisition. This stage measures transfer to a new cohort. [WORD paper](https://arxiv.org/html/2111.02403#S3) · [WORD test masks](https://github.com/HiLab-git/WORD/blob/main/WORD_V0.1.0_labelsTs.zip) · [NIH dataset](https://www.cancerimagingarchive.net/collection/pancreas-ct/)
 2. Apply Phase 1 CT normalization, 2 mm resampling, and 50%-overlapping full-volume tiles. For each model, average the tile logits and the logits of its five frozen **NIH-trained** checkpoints on the same grid. Produce one pancreas segmentation per model and patient. This is **750 checkpoint–volume predictions** across the five ensembles.
-3. Score all five ensembles together on the frozen WORD cases. Save one metric row per patient and model, and report paired pancreas Dice with a 95% interval, recall, precision, and ASSD. Use the NIH and AMOS inner validation sets for model decisions throughout the study.
+3. Score all five ensembles together on the frozen WORD cases. Save one metric row per patient and model, and report paired pancreas Dice with a 95% interval, recall, precision, and ASSD. Use the NIH and AMOS22-MRI inner validation sets for model decisions throughout the study.
 
 #### 8. Publish the Phase 2 report
 
-Save a comparison report, per-patient metrics, paired effects, fold summaries, and the manifests needed to reproduce the runs. Report parameters, GFLOPs, warmed full-volume inference time, and peak GPU memory on comparable hardware. The WORD timing covers an entire five-checkpoint ensemble. NIH and AMOS timing covers one selected out-of-fold model per patient. Keep raw datasets, caches, and model weights in the server archive and link the relevant configs and checkpoint hashes from the report.
+Save a comparison report, per-patient metrics, paired effects, fold summaries, and the manifests needed to reproduce the runs. Report parameters, GFLOPs, warmed full-volume inference time, and peak GPU memory on comparable hardware. The WORD timing covers an entire five-checkpoint ensemble. NIH and AMOS22-MRI timing covers one selected out-of-fold model per patient. Keep raw datasets, caches, and model weights in the server archive and link the relevant configs and checkpoint hashes from the report.
+
+### Hybrid-gate benchmark
+
+**Approved December 14, 2026.** The paper provides the architecture and a dataset link. The benchmark uses a local 3D adaptation of the hybrid gate. Yan and Zhang reported **83.10% versus 86.61%** mean Dice for Oktay's gate and their hybrid gate on their 82-scan, four-fold NIH comparison. The published result uses their 2.5D backbone and coarse-to-fine pipeline. [Paper and data availability](https://doi.org/10.1371/journal.pone.0252287) · [Table 3](https://doi.org/10.1371/journal.pone.0252287.t003)
+
+1. **Implement the gate from Figure 6.** Replace the attention blocks at skips 2, 3, and 4 of the released 3D Attention U-Net. Pair each skip with the next coarser encoder feature, using the bottleneck for skip 4. Translate the pointwise projections and pooling to three dimensions. Use trilinear interpolation for the coarse features. The spatial branch sums the projected features and uses ReLU, a pointwise projection, and sigmoid weights. The channel branch concatenates the aligned features, applies global average and max pooling, sums their shared projections, and uses the sigmoid described in the text. Sum the two weighted skip maps. Keep the same channel widths, finest skip, decoder, and four-scale prediction fusion. Version the new adapter and fit recipe separately from the archived baselines. [Figure 6 and Eqs. 6–8](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0252287#pone-0252287-g006) · [Released 3D backbone](../models/networks/unet_CT_multi_att_dsv_3D.py)
+2. **Pin the controls and verify the runner.** Use the frozen NIH and AMOS22-MRI splits, seed, 2 mm data, `160 × 160 × 96` patches, augmentations, batch size 2, and 28,000 Adam updates. Match the Attention U-Net control's recorded loss and numerical precision within each cohort, including the released Dice smoothing in both cohorts, TF32 on NIH, and FP16 AMP with TF32 disabled on MRI. Verify the recorded recipes before training. Check both output shapes, one optimizer update, checkpoint save and resume, full-volume validation, and VRAM on an idle A5000. Select checkpoints by mean inner-validation pancreas Dice every 280 updates, breaking ties at the earliest update. [NIH reference recipe](ablation_study/ablation_01/reproduction.json)
+3. **Train NIH and MRI in two waves.** NIH fold 0 started after both A5000 probes passed. Folds 1–4 joined the running fold at **09:26 Vietnam time on December 14, 2026**, using one idle A5000 per fold. Monitor nonfinite loss, validation Dice, and predicted pancreas volume for collapse. Verify all five NIH training histories and selected checkpoints before launching MRI folds 0–4 together. Use the approved five-GPU cap. The first concurrent validation blocks project **5.7–6.5 hours** for the newly launched NIH folds, and the MRI probe projects **2.9 hours per MRI fold**. Allow **9–10 hours from the parallel NIH launch** if the needed cards stay available. Refine the estimate from full blocks as those waves run. [Parallel training status](../runs/phase2/hybrid-attention-20261214T021158Z/parallel-status.json)
+4. **Freeze and score the revised benchmark.** Add the ten hybrid fits to the release after verification. The release will contain **50 checkpoints** across NIH and MRI for the five active models. Compare hybrid versus original Attention U-Net on paired held-out pancreas Dice, recall, precision, ASSD, and fold sensitivity. Include MRI liver and spleen results and the standard parameter, GFLOPs, warmed inference, and peak memory measurements. Keep the single final WORD evaluation with five NIH ensembles, totaling **750 checkpoint–volume predictions**.
 
 ### Phase 2 progress checklist
 
-- [x] Choose the datasets and model families.
-- [x] Place the single held-out WORD evaluation after all training.
+#### Shared setup and NIH
+
+- [x] Choose the active datasets and model families.
 - [ ] Pin model versions, training configs, and the shared checkpoint selection rule.
 - [ ] Verify the runner, reference weights, resume behavior, and expected runtime and memory.
-- [ ] Complete 15 new NIH fits and record the 25 selected NIH checkpoints.
-- [ ] Verify the AMOS archive, label IDs, case counts, and CT/MRI geometry.
-- [ ] Freeze AMOS patient folds, seeds, and preprocessing.
-- [ ] Complete the 25 AMOS22-CT fits.
-- [ ] Complete the 25 AMOS22-MRI fits.
-- [ ] Freeze the checkpoint release and score the NIH and AMOS held-out folds.
-- [ ] Verify the 30 official WORD test pairs and freeze the evaluation manifest.
-- [ ] Score the five NIH ensembles in one final WORD evaluation.
+- [x] Complete the ten MedNeXt and Swin UNETR NIH fits and record their checkpoints alongside the ten released controls.
+- [x] Complete the five hybrid NIH fits and record the 25 selected NIH checkpoints.
+
+#### AMOS22-MRI
+
+- [x] Verify the official archive and metadata checksums, the 60 labeled MRI pairs, their geometry, and the label IDs.
+- [x] Freeze the five MRI folds, seed `20261205`, and the verified 2 mm cache. [Preparation notes](preparation_plan.md#preparation-status)
+- [ ] Verify the four-class MRI training and full-volume inference path.
+- [x] Complete 25 MRI fits and record their validation histories and selected checkpoints.
+
+#### Evaluation and reporting
+
+- [x] Place the single held-out WORD evaluation after all active training.
+- [x] Configure the checkpoint release for the five active models on NIH and AMOS22-MRI and verify compatibility with the archived fit configs.
+- [x] Stage scoring for the six complete dataset and model groups across 30 folds.
+- [x] Verify and import AMOS22-MRI U-Net and Attention U-Net fold 4. [Import record](../runs/kaggle-inbox/import-20261214T065935Z.json)
+- [x] Start the ten AMOS22-MRI U-Net and Attention U-Net fold evaluations on one GPU. [Detached scoring status](../runs/phase2/phase2-remaining-scoring-20261214T070334Z/status.json)
+- [x] Verify the ten MRI baseline scoring files and all 120 patient/model records.
+- [x] Freeze the 50-checkpoint release and complete held-out scoring on NIH and AMOS22-MRI. [Checkpoint release](../runs/phase2/frozen_checkpoints.json) · [NIH scores](../runs/phase2/scores-nih.json) · [MRI scores](../runs/phase2/scores-amos-mri.json)
+- [x] Verify the 30 official WORD test pairs and freeze the evaluation manifest. [WORD evaluation manifest](../runs/phase2/phase2-remaining-scoring-20261214T070334Z/word-evaluation-manifest.json)
+- [x] Score the five NIH ensembles in one final WORD evaluation. [WORD scores](../runs/phase2/scores-word.json)
 - [ ] Publish the Phase 2 report and verify the reproducibility artifacts.
+
+#### Hybrid gate
+
+- [x] Verify Figure 6, the Table 3 comparison, and the public source search.
+- [x] Approve the local 3D adaptation, training sequence, and five-GPU cap.
+- [x] Implement the gate, record its recipe, and verify the A5000 runner.
+- [x] Launch the five NIH fits in the detached parallel queue. [Training status](../runs/phase2/hybrid-attention-20261214T021158Z/parallel-status.json)
+- [x] Complete all five NIH folds and verify checkpoint eligibility and validation behavior.
+- [x] Complete all five AMOS22-MRI fits after the NIH checks.
+- [ ] Include the verified checkpoints and paired results in the benchmark and final WORD evaluation.
+
+#### AMOS22-CT (deferred)
+
+- [ ] Review the prepared CT cache, folds, and proposed evaluation scope for a future revision. [Preparation notes](preparation_plan.md#preparation-status)
+- [ ] Confirm CT training and evaluation requirements for that revision.
+- [ ] Complete and report the approved CT fits and held-out evaluation.
 
 ## Progress checklist
 

@@ -24,6 +24,7 @@ SPACING_MM = (2.0, 2.0, 2.0)
 DEFAULT_NIH_FOLDS = Path(__file__).resolve().parents[1] / "configs" / "phase2" / "folds_nih.json"
 WORD_PANCREAS_LABEL = 8
 AMOS_METADATA = "labeled_data_meta_0000_0599.csv"
+MRI_IMAGE_NORMALIZATION = "mri_nonzero_zscore"
 CLASSES = {
     "nih": ("background", "pancreas"),
     "amos-ct": ("background", "pancreas", "liver", "spleen"),
@@ -62,6 +63,15 @@ def normalize_volume(image, modality="ct"):
     return normalized
 
 
+def has_cached_normalization(manifest):
+    normalization = manifest.get("image_normalization")
+    if normalization is None:
+        return False
+    if normalization != MRI_IMAGE_NORMALIZATION or manifest["modality"] != "mri":
+        raise ValueError("Unsupported image normalization in the cache manifest")
+    return True
+
+
 def _axial_sample(volume, input_rows, input_cols, mode):
     import torch
     from torch.nn import functional as F
@@ -77,13 +87,13 @@ def _axial_sample(volume, input_rows, input_cols, mode):
     return np.moveaxis(sampled[0].numpy(), 0, -1)
 
 
-def random_training_patch(image, mask, rng, modality="ct", patch_size=PATCH_SIZE):
+def random_training_patch(image, mask, rng, modality="ct", patch_size=PATCH_SIZE, *, image_is_normalized=False):
     """Apply the Phase 1 axial transforms while preserving discrete organ IDs."""
     if image.shape != mask.shape or image.ndim != 3 or min(patch_size[:2]) < 2:
         raise ValueError("Expected matched H, W, D volumes and an in-plane patch of at least 2 by 2")
     extra = [max(size - length, 0) for length, size in zip(image.shape, patch_size)]
     padding = [((amount + 1) // 2, amount // 2) for amount in extra]
-    if modality == "mri":
+    if modality == "mri" and not image_is_normalized:
         image = normalize_volume(image, modality)
     if any(extra):
         image = np.pad(image, padding, mode="minimum" if modality == "ct" else "constant")
@@ -113,9 +123,13 @@ def random_training_patch(image, mask, rng, modality="ct", patch_size=PATCH_SIZE
     return np.ascontiguousarray(image[region], dtype=np.float32), np.ascontiguousarray(mask[region], dtype=np.uint8)
 
 
-def load_case(path):
+def load_case(path, *, image_is_normalized=None):
     with np.load(path, allow_pickle=False) as case:
-        image, mask = case["image"], case["mask"]
+        cached_normalization = "image_zscore" in case.files
+        if image_is_normalized is not None and image_is_normalized != cached_normalization:
+            raise ValueError(f"{path}: image normalization differs from the cache manifest")
+        image = case["image_zscore" if cached_normalization else "image"]
+        mask = case["mask"]
         if tuple(case["spacing_mm"]) != SPACING_MM:
             raise ValueError(f"{path}: expected 2 mm isotropic spacing")
     if image.ndim != 3 or image.shape != mask.shape or image.dtype != np.float32 or mask.dtype != np.uint8:
@@ -217,13 +231,22 @@ def _read_amos(root, key):
     metadata = _find_one((root / AMOS_METADATA, catalog.parent / AMOS_METADATA), "official AMOS22 metadata CSV")
     labels = _label_ids(catalog)
     label_map = {name: labels[name] for name in CLASSES[key]}
-    rows = {}
     with metadata.open(newline="", encoding="utf-8-sig") as handle:
-        for row in csv.DictReader(handle):
-            case_id = f"amos_{int(row['amos_id']):04d}"
-            if case_id in rows:
-                raise ValueError("Duplicate AMOS22 metadata case IDs")
-            rows[case_id] = row
+        metadata_rows = list(csv.DictReader(handle))
+    metadata_ids = [int(row["amos_id"]) for row in metadata_rows]
+    # The released CSV numbers CT rows 1–500 and MRI rows 500–599.
+    # The archive instead numbers MRI images and masks 501–600.
+    shifted_mri_ids = (
+        sorted(metadata_ids[:500]) == list(range(1, 501))
+        and sorted(metadata_ids[500:]) == list(range(500, 600))
+    )
+    rows = {}
+    for index, (metadata_id, row) in enumerate(zip(metadata_ids, metadata_rows)):
+        file_id = metadata_id + int(shifted_mri_ids and index >= 500)
+        case_id = f"amos_{file_id:04d}"
+        if case_id in rows:
+            raise ValueError("Duplicate AMOS22 metadata case IDs")
+        rows[case_id] = row
     tables = {
         split: _paired_nifti(catalog.parent, split)
         for split in ("Tr", "Va")
@@ -234,10 +257,10 @@ def _read_amos(root, key):
     for split, cases in tables.items():
         for case in cases:
             match = re.fullmatch(r"amos_(\d{4})", case.id)
-            if not match or not 0 <= int(match[1]) < 600 or case.id not in rows:
+            if not match or not 1 <= int(match[1]) <= 600 or case.id not in rows:
                 raise ValueError(f"{case.id}: not in the official AMOS22 case and metadata release")
-        # In release 7262581 case IDs 0000–0499 are CT and 0500–0599 are MRI.
-        cohort = [case for case in cases if (int(case.id[-4:]) >= 500) == (modality == "mri")]
+        # In release 7262581, CT filenames use 0001–0500 and MRI uses 0501–0600.
+        cohort = [case for case in cases if (int(case.id[-4:]) > 500) == (modality == "mri")]
         if len(cohort) != expected[key][split]:
             raise ValueError(f"{key}: expected {expected[key][split]} labeled {split} cases, found {len(cohort)}")
         selected.extend(
@@ -267,6 +290,7 @@ def _read_amos(root, key):
         "release": "https://zenodo.org/records/7262581",
         "label_schema_sha256": _sha256(catalog),
         "metadata_sha256": _sha256(metadata),
+        "metadata_to_filename_id_offset": {"ct": 0, "mri": int(shifted_mri_ids)},
         "label_map": label_map,
         "patient_grouping": "Patient ID when available, otherwise same complete date of birth and sex conservatively grouped",
         "patient_groups": patient_groups,
@@ -405,7 +429,11 @@ def _prepare_case(case, dataset, modality, label_map, allowed_labels, output):
         image, mask = values["image"], values["mask"]
         if not np.any(mask):
             raise ValueError(f"{case.id}: target mask became empty on the prepared grid")
-        _atomic_write(cache, lambda handle: np.savez_compressed(handle, **values), "wb")
+        save_arrays = np.savez_compressed
+        if modality == "mri":
+            values["image_zscore"] = normalize_volume(values.pop("image"), modality)
+            save_arrays = np.savez
+        _atomic_write(cache, lambda handle: save_arrays(handle, **values), "wb")
     provenance.update({
         "shape_hwd": list(image.shape),
         "class_voxels": np.bincount(mask.reshape(-1), minlength=len(label_map)).tolist(),
@@ -460,6 +488,8 @@ def prepare_dataset(dataset, data_root, output_dir, splits_path=None, workers=1)
         "source": source,
         "preprocessing_sha256": {Path(file).name: _sha256(Path(file)) for file in (__file__, nih.__file__)},
     }
+    if modality == "mri":
+        manifest["image_normalization"] = MRI_IMAGE_NORMALIZATION
     if dataset.startswith("amos-"):
         scanner = {case.id: case.scanner or "unknown" for case in cases}
         manifest["scanner_counts_by_fold"] = [

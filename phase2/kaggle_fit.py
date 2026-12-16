@@ -1,4 +1,4 @@
-"""Run an NIH baseline fold, or a small validation-only T4 probe, in one worker."""
+"""Run one Phase 2 fold or a validation-only T4 probe."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -15,21 +15,28 @@ import numpy as np
 import torch
 
 from .common import ROOT, atomic_write, digest, fit_dir, read_json, write_json
-from .data import normalize_volume, random_training_patch
+from .data import has_cached_normalization, load_case, normalize_volume, random_training_patch
 from .fit import configure, dice_loss, make_model, sample_stream
-from .kaggle_data import BASELINES, GIB, load_local_case
+from .kaggle_data import DATASET_MODELS, GIB, load_local_case, window_tiles
 from .metrics import predict_volume
 
 
-def sampler(cache, manifest, name, patch):
+def sampler(cache, manifest, name, patch, *, load_volume=None):
+    image_is_normalized = has_cached_normalization(manifest)
+
     @lru_cache(maxsize=16)
     def case_data(case):
+        if load_volume is not None:
+            return load_volume(case)
         return load_local_case(cache, case, manifest["case_provenance"][case]["shape_hwd"])
 
     def sample(task):
         case, seed = task
         rng = np.random.default_rng(seed)
-        image, mask = random_training_patch(*case_data(case), rng, modality="ct", patch_size=patch)
+        image, mask = random_training_patch(
+            *case_data(case), rng, modality=manifest["modality"], patch_size=patch,
+            image_is_normalized=image_is_normalized,
+        )
         if name == "segmate":
             center = int(rng.integers(1, image.shape[-1] - 1))
             return image[..., center-1:center+2], mask[..., center:center+1]
@@ -38,16 +45,25 @@ def sampler(cache, manifest, name, patch):
     return sample
 
 
-def validate(model, cache, manifest, cases, patch, device):
+def validate(model, cache, manifest, cases, patch, device, *, load_volume=None, predicted_voxels=None):
+    image_is_normalized = has_cached_normalization(manifest)
     scores = {}
     start = heartbeat = monotonic()
     for case in cases:
-        image, label = load_local_case(cache, case, manifest["case_provenance"][case]["shape_hwd"])
+        if load_volume is None:
+            image, label = load_local_case(cache, case, manifest["case_provenance"][case]["shape_hwd"])
+        else:
+            image, label = load_volume(case)
         target = label == 1
         if not target.any():
             raise ValueError(f"No pancreas reference voxels in validation case {case}")
-        pred = predict_volume(model, normalize_volume(image, "ct"), device, patch) == 1
-        scores[case] = 2 * np.count_nonzero(pred & target) / (int(pred.sum()) + int(target.sum()))
+        if not image_is_normalized:
+            image = normalize_volume(image, manifest["modality"])
+        pred = predict_volume(model, image, device, patch) == 1
+        volume = int(pred.sum())
+        scores[case] = 2 * np.count_nonzero(pred & target) / (volume + int(target.sum()))
+        if predicted_voxels is not None:
+            predicted_voxels[case] = volume
         now = monotonic()
         if now - heartbeat >= 40:
             elapsed = now - start
@@ -58,7 +74,7 @@ def validate(model, cache, manifest, cases, patch, device):
     return scores
 
 
-def training_step(model, batch, optimizer, scaler, device, microbatch, step_count):
+def training_step(model, batch, optimizer, scaler, device, microbatch, step_count, *, legacy_smoothing=False):
     optimizer.zero_grad(set_to_none=True)
     tracked_loss = torch.zeros((), device=device)
     original = step_count[0]
@@ -69,7 +85,7 @@ def training_step(model, batch, optimizer, scaler, device, microbatch, step_coun
         context = torch.autocast("cuda", dtype=torch.float16) if scaler.is_enabled() else nullcontext()
         with context:
             logits = model.forward_center(image) if hasattr(model, "forward_center") else model(image)
-            loss = dice_loss(logits, label) * (len(images) / len(batch))
+            loss = dice_loss(logits, label, legacy_smoothing=legacy_smoothing) * (len(images) / len(batch))
         scaler.scale(loss).backward()
         tracked_loss += loss.detach()
     scaler.step(optimizer)
@@ -137,7 +153,7 @@ def initialize_cuda_worker(device):
     torch.set_num_threads(1)
     visible = torch.cuda.device_count()
     if visible != 1:
-        raise RuntimeError(f"Each Kaggle worker requires one CUDA device, found {visible}. Check GPU T4 x2.")
+        raise RuntimeError(f"Each fit requires one visible CUDA device, found {visible}.")
     # A new worker must initialize the CUDA allocator before resetting its peak counters.
     torch.cuda.init()
     torch.cuda.set_device(device)
@@ -148,22 +164,28 @@ def initialize_cuda_worker(device):
     print(f"CUDA ready on {torch.cuda.get_device_name(device)}", flush=True)
 
 
-def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
+def fit(args, model_factory=make_model, checkpoint_loader=load_weights, *, server_recipe=None):
     protocol = read_json(ROOT / "configs/phase2/protocol.json")
     manifest = read_json(args.cache / "manifest.json")
+    dataset = manifest["dataset"]
+    if server_recipe is None and args.model not in DATASET_MODELS.get(dataset, ()):
+        raise ValueError(f"{args.model} is outside the Kaggle model set for {dataset}")
     split = next(split for split in manifest["folds"] if split["fold"] == args.fold)
     patch = tuple(protocol["patch_hwd"])
     device = args.device
     gpu = device.type == "cuda"
     if gpu:
         initialize_cuda_worker(device)
-    configure({**protocol, "allow_tf32": False}, device)
+    allow_tf32 = server_recipe["tf32"] if server_recipe is not None else False
+    legacy_smoothing = server_recipe is not None and server_recipe["loss"] == "legacy_dice_smoothing"
+    amp = gpu and (server_recipe is None or server_recipe["training_dtype"] == "float16_amp")
+    configure({**protocol, "allow_tf32": allow_tf32}, device)
     model = model_factory(args.model, len(manifest["classes"]), protocol, args)
     batch_size = protocol["batch_size"]
     microbatch = 1 if gpu and args.model in ("mednext", "swin_unetr") else batch_size
     optimizer = torch.optim.Adam(model.parameters(), **protocol["optimizer"])
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, protocol["lr_step"], protocol["lr_decay"])
-    scaler = torch.amp.GradScaler(device.type, init_scale=1024.0, enabled=gpu)
+    scaler = torch.amp.GradScaler(device.type, init_scale=1024.0, enabled=amp)
     steps = [0]
 
     def count_step(*_):
@@ -172,19 +194,22 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
     optimizer.register_step_post_hook(count_step)
     probe = args.probe
     fits = args.run_root / "probe" if probe else args.run_root
-    destination = fit_dir(fits, "nih", args.model, args.fold)
+    destination = fit_dir(fits, dataset, args.model, args.fold)
     destination.mkdir(parents=True, exist_ok=True)
     if (destination / "complete.json").exists():
         raise FileExistsError(f"Fit is already complete in {destination}")
     # Physical device index and session timing can change at a restart; the recipe cannot.
     identity = {
-        "dataset": "nih", "model": args.model, "fold": args.fold, "protocol": protocol,
+        "dataset": dataset, "model": args.model, "fold": args.fold, "protocol": protocol,
         "classes": manifest["classes"], "manifest_sha256": digest(args.cache / "manifest.json"),
         "model_manifest_sha256": digest(ROOT / "configs/phase2/sources.json"),
         "adapter_sha256": digest(ROOT / "phase2/models.py"), "source_bundle_sha256": args.source_sha,
         "training_dtype": "float16_amp" if gpu else "float32", "validation_dtype": "float32",
         "microbatch": microbatch, "tf32": False, "probe": probe,
+        "loss": "soft_dice_symmetric_smoothing",
     }
+    if server_recipe is not None:
+        identity.update(server_recipe)
     details = {
         **identity, "torch": str(torch.__version__), "python": platform.python_version(), "device": str(device),
         "gpu": torch.cuda.get_device_name(device) if gpu else None, "cuda": torch.version.cuda,
@@ -197,9 +222,7 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
     checks = total if probe else protocol["validation_every"]
     validation = split["validation"]
     if probe:
-        largest = max(validation, key=lambda case: math.prod(
-            max(1, 1 + math.ceil((length - size) / (size // 2)))
-            for length, size in zip(manifest["case_provenance"][case]["shape_hwd"], patch)))
+        largest = max(validation, key=lambda case: window_tiles(manifest["case_provenance"][case]["shape_hwd"], patch))
         validation = [largest]
     resume = destination / "resume.pt"
     best, updated = None, 0
@@ -226,9 +249,15 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
         raise ValueError("Validation history without a resume checkpoint")
     start_update = updated
     stream = sample_stream(split["train"], protocol["seed"], args.fold, updated * batch_size)
-    sample = sampler(args.cache, manifest, args.model, patch)
+    image_is_normalized = has_cached_normalization(manifest)
+
+    def load_server_volume(case):
+        return load_case(args.cache / f"{case}.npz", image_is_normalized=image_is_normalized)
+
+    load_volume = load_server_volume if server_recipe is not None else None
+    sample = sampler(args.cache, manifest, args.model, patch, load_volume=load_volume)
     started = heartbeat = monotonic()
-    memory_limit = 0.70 * torch.cuda.get_device_properties(device).total_memory if gpu else None
+    memory_limit = 0.70 * torch.cuda.get_device_properties(device).total_memory if gpu and server_recipe is None else None
     estimated_block = args.block_seconds
     timings = []
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -249,7 +278,10 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
                 batch = pending.result()
                 pending = batch_future() if (updated + 1) % checks else None
                 for attempt in range(16):
-                    loss, applied = training_step(model, batch, optimizer, scaler, device, microbatch, steps)
+                    loss, applied = training_step(
+                        model, batch, optimizer, scaler, device, microbatch, steps,
+                        legacy_smoothing=legacy_smoothing,
+                    )
                     if applied:
                         break
                     scale_retries += 1
@@ -270,10 +302,12 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
                     heartbeat = now
             training_seconds = monotonic() - block_start
             value = float(train_loss / checks)
-            if not math.isfinite(value):
-                raise RuntimeError("Nonfinite block training loss")
+            if not math.isfinite(value) or (not legacy_smoothing and not -1e-6 <= value <= 1.0 + 1e-6):
+                raise RuntimeError(f"Invalid mean Dice loss {value:.6g} at update {updated}")
             validation_start = monotonic()
-            scores = validate(model, args.cache, manifest, validation, patch, device)
+            predicted_voxels = {} if server_recipe is not None else None
+            scores = validate(model, args.cache, manifest, validation, patch, device,
+                              load_volume=load_volume, predicted_voxels=predicted_voxels)
             validation_seconds = monotonic() - validation_start
             mean = float(np.mean(list(scores.values())))
             previous = best
@@ -289,6 +323,8 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
                 "training_seconds": training_seconds, "validation_seconds": validation_seconds,
                 "peak_allocated_bytes": peak, "peak_reserved_bytes": reserved, "amp_skipped_attempts": scale_retries,
             }
+            if predicted_voxels is not None:
+                row["validation_pancreas_voxels_by_case"] = predicted_voxels
             save_state(resume, model, optimizer, scheduler, scaler, best, identity, row)
             rows = history(destination, row)
             if previous is not None and best != previous:
@@ -298,12 +334,12 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
             print(f"fold {args.fold}: {updated}/{total} | val Dice {mean:.5f} | block {elapsed:.1f}s | "
                   f"peak allocated/reserved {peak / GIB:.2f}/{reserved / GIB:.2f} GiB | "
                   f"projected remaining {(total - updated) / checks * elapsed / 60:.1f}m", flush=True)
-            if gpu and reserved > memory_limit:
+            if memory_limit is not None and reserved > memory_limit:
                 raise RuntimeError(f"Peak reserved VRAM {reserved / GIB:.2f} GiB exceeds 70% of card capacity "
                                    f"({memory_limit / GIB:.2f} GiB); review T4 settings before continuing")
     if probe:
         if best is None:
-            raise RuntimeError("Session deadline reached before the T4 probe")
+            raise RuntimeError("Session deadline reached before the probe")
         reconstructed = checkpoint_loader(resume)
         if reconstructed["spec"] != identity:
             raise RuntimeError("Probe resume identity mismatch")
@@ -318,7 +354,7 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
         if gpu:
             peak = torch.cuda.max_memory_allocated(device)
             reserved = torch.cuda.max_memory_reserved(device)
-            if reserved > memory_limit:
+            if memory_limit is not None and reserved > memory_limit:
                 raise RuntimeError("Checkpoint reload exceeded the T4 probe VRAM headroom")
         report = {
             **details, "seconds_per_update": seconds_per_step,
@@ -345,7 +381,7 @@ def fit(args, model_factory=make_model, checkpoint_loader=load_weights):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=BASELINES, required=True)
+    parser.add_argument("--model", choices=sorted({name for names in DATASET_MODELS.values() for name in names}), required=True)
     parser.add_argument("--fold", type=int, choices=range(5), required=True)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--run-root", type=Path, required=True)

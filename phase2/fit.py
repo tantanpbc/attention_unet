@@ -4,14 +4,14 @@ from concurrent.futures import ThreadPoolExecutor
 import fcntl
 from functools import lru_cache
 import json
-import os
+import math
 import platform
 
 import numpy as np
 import torch
 
 from .common import ROOT, atomic_write, digest, fit_dir, write_json
-from .data import load_case, normalize_volume, random_training_patch
+from .data import has_cached_normalization, load_case, normalize_volume, random_training_patch
 from .metrics import predict_volume
 from .models import build_model
 
@@ -28,11 +28,20 @@ def configure(protocol, device):
 
 
 def make_model(name, num_classes, protocol, args):
+    if name == "retina_unet":
+        from models.networks import get_network
+
+        return get_network(name, n_classes=num_classes, in_channels=1, tensor_dim="3D").to(args.device)
+    if name == "hybrid_attention_unet":
+        from .hybrid_attention import HybridAttentionUNet
+
+        return HybridAttentionUNet(num_classes).to(args.device)
     return build_model(name, num_classes, third_party_root=args.third_party_root,
                        slice_batch_size=protocol["slice_batch_size"]).to(args.device)
 
 
-def dice_loss(logits, labels):
+def dice_loss(logits, labels, *, legacy_smoothing=False):
+    """Use symmetric Dice smoothing unless reproducing the server recipe."""
     if logits.ndim != 5 or (logits.shape[0], *logits.shape[2:]) != labels.shape:
         raise ValueError(f"Logits and labels have incompatible shapes {logits.shape}, {labels.shape}")
     probability = logits.float().softmax(dim=1).flatten(2)
@@ -40,18 +49,23 @@ def dice_loss(logits, labels):
     targets = labels.flatten(1).unsqueeze(1) == class_index
     intersection = (probability * targets).sum(dim=2)
     denominator = probability.sum(dim=2) + targets.sum(dim=2, dtype=torch.float32)
-    return 1 - (2 * (intersection + .01) / (denominator + .01)).mean()
+    smooth = 0.01
+    numerator = 2 * (intersection + smooth) if legacy_smoothing else 2 * intersection + smooth
+    return 1 - (numerator / (denominator + smooth)).mean()
 
 
-def training_step(model, images, labels, optimizer):
+def training_step(model, images, labels, optimizer, *, legacy_smoothing=True):
     optimizer.zero_grad(set_to_none=True)
     output = model.forward_center(images) if hasattr(model, "forward_center") else model(images)
-    loss = dice_loss(output, labels)
-    if not torch.isfinite(loss).item():
+    loss = dice_loss(output, labels, legacy_smoothing=legacy_smoothing)
+    value = float(loss.detach())
+    if not math.isfinite(value):
         raise RuntimeError("Nonfinite training loss")
+    if not legacy_smoothing and not -1e-6 <= value <= 1.0 + 1e-6:
+        raise RuntimeError(f"Invalid Dice loss {value:.6g}. Expected a value in [0, 1].")
     loss.backward()
     optimizer.step()
-    return float(loss.detach())
+    return value
 
 
 def sample_stream(cases, seed, fold, start):
@@ -64,15 +78,19 @@ def sample_stream(cases, seed, fold, start):
 
 
 def patch_sampler(cache, manifest, spec):
+    image_is_normalized = has_cached_normalization(manifest)
+
     @lru_cache(maxsize=16)
     def load_training(case):
-        return load_case(cache / f"{case}.npz")
+        return load_case(cache / f"{case}.npz", image_is_normalized=image_is_normalized)
 
     def sample(task):
         case, seed = task
         rng = np.random.default_rng(seed)
-        image, label = random_training_patch(*load_training(case), rng, modality=manifest["modality"],
-                                             patch_size=tuple(spec["protocol"]["patch_hwd"]))
+        image, label = random_training_patch(
+            *load_training(case), rng, modality=manifest["modality"],
+            patch_size=tuple(spec["protocol"]["patch_hwd"]), image_is_normalized=image_is_normalized,
+        )
         if spec["model"] == "segmate":
             center = int(rng.integers(1, image.shape[-1] - 1))
             image = image[..., center-1:center+2]
@@ -82,14 +100,16 @@ def patch_sampler(cache, manifest, spec):
     return sample
 
 
-def validate(model, cache, cases, modality, patch_size, device):
+def validate(model, cache, cases, modality, patch_size, device, *, image_is_normalized=False):
     scores = {}
     for case in cases:
-        image, label = load_case(cache / f"{case}.npz")
+        image, label = load_case(cache / f"{case}.npz", image_is_normalized=image_is_normalized)
         target = label == 1
         if not target.any():
             continue
-        prediction = predict_volume([model], normalize_volume(image, modality), device, patch_size) == 1
+        if not image_is_normalized:
+            image = normalize_volume(image, modality)
+        prediction = predict_volume([model], image, device, patch_size) == 1
         scores[case] = 2 * np.count_nonzero(prediction & target) / (int(prediction.sum()) + int(target.sum()))
     if not scores:
         raise ValueError("No pancreas reference voxels in the validation fold")
@@ -118,6 +138,12 @@ def _fit(args, manifest, cache, split, protocol, destination):
         "model_manifest_sha256": digest(ROOT / "configs/phase2/sources.json"),
         "adapter_sha256": digest(ROOT / "phase2/models.py"), "device_type": args.device.type,
     }
+    if args.model == "retina_unet":
+        identity["retina_encoder_sha256"] = digest(ROOT / "models/networks/retina_unet.py")
+    # Preserve the established NIH resume identity. Record the corrected loss for new MRI fits.
+    legacy_smoothing = args.dataset != "amos-mri"
+    if not legacy_smoothing:
+        identity["loss"] = "soft_dice_symmetric_smoothing"
     best, step = None, 0
     if resume.exists():
         state = torch.load(resume, map_location="cpu", weights_only=True)
@@ -135,6 +161,7 @@ def _fit(args, manifest, cache, split, protocol, destination):
         del state
 
     sample = patch_sampler(cache, manifest, identity)
+    image_is_normalized = has_cached_normalization(manifest)
     batch_size = protocol["batch_size"]
     stream = sample_stream(split["train"], protocol["seed"], args.fold, step * batch_size)
     def tasks():
@@ -149,11 +176,13 @@ def _fit(args, manifest, cache, split, protocol, destination):
             images, labels = zip(*batch)
             image = torch.from_numpy(np.stack(images)[:, None]).to(args.device)
             label = torch.from_numpy(np.stack(labels)).to(args.device)
-            loss = training_step(model, image, label, optimizer)
+            loss = training_step(model, image, label, optimizer, legacy_smoothing=legacy_smoothing)
             scheduler.step()
             if update % protocol["validation_every"] == 0:
-                scores = validate(model, cache, split["validation"], manifest["modality"],
-                                  tuple(protocol["patch_hwd"]), args.device)
+                scores = validate(
+                    model, cache, split["validation"], manifest["modality"],
+                    tuple(protocol["patch_hwd"]), args.device, image_is_normalized=image_is_normalized,
+                )
                 mean = float(np.mean(list(scores.values())))
                 previous = best
                 if best is None or mean > best["dice"]:

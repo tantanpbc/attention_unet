@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "paper": "https://doi.org/10.1371/journal.pone.0252287",
+  "cohorts": {
+    "nih": {
+      "training_dtype": "float32",
+      "validation_dtype": "float32",
+      "tf32": true,
+      "loss": "legacy_dice_smoothing"
+    },
+    "amos-mri": {
+      "training_dtype": "float16_amp",
+      "validation_dtype": "float32",
+      "tf32": false,
+      "loss": "legacy_dice_smoothing"
+    }
+  }
+}

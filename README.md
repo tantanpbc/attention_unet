@@ -30,6 +30,8 @@ pip install --process-dependency-links -e .
 
 For NIH training on Kaggle, use the three model notebooks in the [Phase 2 Step 3 Kaggle guide](research/notebooks/phase2_step3/README.md).
 
+For AMOS22-MRI, use the U-Net, Attention U-Net, and SegMate notebooks in the [Phase 2 Step 5 Kaggle guide](research/notebooks/phase2_step5/README.md).
+
 Use the private GitHub repository's `curr` branch. The workflow is tested with Python 3.10 on Linux. It uses the benchmarks and held-out evaluation defined in the [research plan](research/attention-unet-research-plan.md).
 
 ```bash
@@ -73,7 +75,9 @@ python -m phase2.data prepare --dataset amos-mri --data-root data/AMOS22 --outpu
 python -m phase2.data prepare --dataset word --data-root data/WORD --output-dir data/.phase2-cache/word --workers 4
 ```
 
-Preparation records the label map, geometry, case-file hashes, and splits in `manifest.json`. The NIH folds come from the committed Phase 1 manifest. The AMOS inputs use separate CT and MRI folds and image-based MRI intensity normalization. WORD preparation builds the final test manifest.
+Preparation records the label map, geometry, case-file hashes, and splits in `manifest.json`. The NIH folds come from the committed Phase 1 manifest. AMOS22-MRI preparation caches the normalized 2 mm volumes and remapped masks, and the training loader applies the seeded crop and augmentation to each patch. WORD preparation builds the final test manifest.
+
+Teammates with `phase2-amos-mri-normalized.zip` can extract it into a cache root with an empty AMOS22-MRI destination. The archive includes setup instructions and a loader patch for the base checkout. Use the current cache loader with the exported files.
 
 ### Load the frozen NIH references and launch a fit
 
@@ -86,12 +90,19 @@ CUDA_VISIBLE_DEVICES=0 python -m phase2 train --dataset nih --model mednext --fo
 
 Choose an idle GPU. Run one fit per GPU and keep within the four-GPU project cap. The same training command resumes at the last saved validation check. Model keys are `unet`, `attention_unet`, `mednext`, `segmate`, and `swin_unetr`. Each fit logs its config and selected checkpoint under `runs/phase2/`. SegMate samples a center slice from each training crop and reconstructs volumes from adjacent-slice predictions.
 
-After the 65 new fits complete, freeze all 75 selected checkpoints, including the ten reused references. Run each scoring command once per dataset. WORD uses every model's five frozen NIH checkpoints in the final held-out evaluation.
+The native 3D `retina_unet` model uses a fixed spherical difference-of-Gaussians filter and two learned branches in the second encoder block. It retains the original spatial gates and four-scale prediction fusion. Build it with the Phase 2 training command below or with the legacy 3D network registry key `retina_unet`.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python -m phase2 train --dataset nih --model retina_unet --fold 0
+```
+
+The model accepts weight state dictionaries from the archived NIH experiment. The command uses the general Phase 2 fit pipeline. The archived NIH benchmark used the Phase 1 training runner. [Implementation](models/networks/retina_unet.py)
+
+After the 40 new fits complete, freeze the 50 selected NIH and AMOS22-MRI checkpoints, including the ten reused Phase 1 references. The release verifies fit records and checkpoint hashes. Run each Step 6 scoring command once per dataset, then run WORD as the final held-out evaluation using each model's five frozen NIH checkpoints.
 
 ```bash
 python -m phase2 freeze
 python -m phase2 score --dataset nih
-python -m phase2 score --dataset amos-ct
 python -m phase2 score --dataset amos-mri
 python -m phase2 score --dataset word
 ```

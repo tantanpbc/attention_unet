@@ -1,5 +1,0 @@
-*.zip
-*.jsonl
-*.pt
-*.safetensors
-**/runs/

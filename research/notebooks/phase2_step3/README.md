@@ -45,6 +45,11 @@ The T4 training recipe uses **FP16 automatic mixed precision**. MedNeXt and Swin
 
 Kaggle documents a 12-hour session and 20 GB saved output. The notebook reserves time for packaging before 11.5 hours and pauses at a recoverable validation boundary when the next block will exceed the available time. The per-GPU estimate is 100 validation blocks per fresh fold, using the measured 280-update time, an estimate for eight validation volumes, and checkpoint I/O. Actual runtime and per-card VRAM depend on the probe. A fold may need multiple sessions. [Kaggle T4 and session specifications](https://www.kaggle.com/docs/notebooks)
 
+New notebook runs use symmetric soft Dice smoothing, which keeps the loss in `[0, 1]` for empty masks.
+The corrected recipe is recorded as `soft_dice_symmetric_smoothing` in `fit.json`. To use it for a fold,
+start a fresh run with an empty `RESUME_MANIFEST_SHA256`. Preserve the original notebook for any
+paused run you want to continue. Record the loss recipe alongside server and prior notebook results.
+
 ### Resume after a session boundary
 
 1. Download `results.zip` after every session. Read `run-status.json` for complete, paused and unstarted folds. On a failure, check `session-status.json` and the logs for the last committed validation check. A completed fold contains `complete.json`. An incomplete fold with saved state is listed in `resume-index.json`.
